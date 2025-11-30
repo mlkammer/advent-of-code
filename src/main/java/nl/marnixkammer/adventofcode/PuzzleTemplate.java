@@ -11,7 +11,7 @@ class PuzzleTemplate {
 
     private List<String> input;
 
-    public static void main(final String[] args) {
+    static void main() {
         final PuzzleTemplate puzzle = new PuzzleTemplate();
         puzzle.run();
     }
