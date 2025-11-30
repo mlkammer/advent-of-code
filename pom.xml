@@ -11,7 +11,7 @@
 
     <properties>
         <!-- Java version -->
-        <version.java>21</version.java>
+        <version.java>25</version.java>
 
         <!-- Library versions -->
         <version.lombok>1.18.42</version.lombok>
