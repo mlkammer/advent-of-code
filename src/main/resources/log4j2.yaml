@@ -1,0 +1,11 @@
+Configuration:
+  Appenders:
+    Console:
+      name: CONSOLE
+      PatternLayout:
+        pattern: "%d %5p %c{1}: %m%n"
+  Loggers:
+    Root:
+      level: DEBUG
+      AppenderRef:
+        ref: CONSOLE

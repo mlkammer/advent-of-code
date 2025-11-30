@@ -1,0 +1,75 @@
+package nl.marnixkammer.adventofcode.util;
+
+import java.util.Comparator;
+
+import static java.lang.Integer.parseInt;
+import static java.lang.Math.abs;
+import static nl.marnixkammer.adventofcode.util.Direction.*;
+
+public record Position(int row, int col) implements Comparable<Position> {
+
+    public static Position parse(final String s) {
+        int row = parseInt(s.substring(0, s.indexOf(',')));
+        int col = parseInt(s.substring(s.indexOf(',') + 1));
+        return new Position(row, col);
+    }
+
+    public Position invert() {
+        return new Position(col, row);
+    }
+
+    public Position add(final Position diff) {
+        return new Position(row + diff.row, col + diff.col);
+    }
+
+    public Position subtract(final Position diff) {
+        return new Position(row - diff.row, col - diff.col);
+    }
+
+    public Position move(final Direction direction) {
+        return switch (direction) {
+            case UP -> new Position(row - 1, col);
+            case RIGHT -> new Position(row, col + 1) ;
+            case DOWN -> new Position(row + 1, col);
+            case LEFT -> new Position(row, col - 1);
+        };
+    }
+
+    public boolean isWithinDimensions(final int rows, final int cols) {
+        return isWithinDimensions(0, rows, 0, cols);
+    }
+
+    public boolean isWithinDimensions(int minRow, int maxRowExcl, int minCol, int maxColExcl) {
+        return row >= minRow && row < maxRowExcl && col >= minCol && col < maxColExcl;
+    }
+
+    public boolean isAdjacentTo(final Position other) {
+        return abs(row - other.row()) <= 1 && abs(col - other.col()) <= 1;
+    }
+
+    public Direction getDirectionTo(final Position other) {
+        if (row == other.row) {
+            return col < other.col ? RIGHT : LEFT;
+        } else if (col == other.col) {
+            return row < other.row ? DOWN : UP;
+        } else {
+            throw new IllegalArgumentException("There is no straight line from " + this + " to " + other + "!");
+        }
+    }
+
+    public int getDistanceTo(final Position to) {
+        return abs(to.row() - row) + abs(to.col() - col);
+    }
+
+    @Override
+    public String toString() {
+        return row + "," + col;
+    }
+
+    @Override
+    public int compareTo(final Position other) {
+        return Comparator.comparingInt(Position::row)
+                .thenComparingInt(Position::col)
+                .compare(this, other);
+    }
+}

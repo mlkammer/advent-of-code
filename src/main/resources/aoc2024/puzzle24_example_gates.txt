@@ -1,0 +1,6 @@
+x00 XOR y00 -> z00
+x01 XOR y01 -> z01
+x02 XOR y02 -> z02
+x03 XOR y03 -> z03
+x04 XOR y04 -> z04
+x04 AND y04 -> z05
