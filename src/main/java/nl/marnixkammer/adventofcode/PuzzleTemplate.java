@@ -12,12 +12,11 @@ class PuzzleTemplate {
     private List<String> input;
 
     static void main() {
-        final PuzzleTemplate puzzle = new PuzzleTemplate();
-        puzzle.run();
+        new PuzzleTemplate().run();
     }
 
     private void run() {
-        input = readLines("aoc2025/puzzleXX_example_input.txt", this::parseLine);
+        input = readLines("aoc2025/puzzleXX_input.txt", this::parseLine);
         log.info("input (size {}): {}", input.size(), input);
         long start = System.currentTimeMillis();
 
@@ -28,7 +27,7 @@ class PuzzleTemplate {
         log.info("part2: {}", result2);
 
         long end = System.currentTimeMillis();
-        System.out.println("Took " + (end - start) + "ms.");
+        log.info("Took {} ms.", (end - start));
     }
 
     private Object part1() {
