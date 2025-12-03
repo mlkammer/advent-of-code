@@ -3,13 +3,11 @@ package nl.marnixkammer.adventofcode.aoc2025;
 import lombok.extern.log4j.Log4j2;
 
 import java.math.BigInteger;
-import java.util.Arrays;
 import java.util.List;
 
-import static java.lang.Long.parseLong;
-import static java.util.stream.Collectors.joining;
-import static nl.marnixkammer.adventofcode.util.Util.readLines;
-import static nl.marnixkammer.adventofcode.util.Util.toCharStream;
+import static java.lang.Math.max;
+import static java.util.Arrays.fill;
+import static nl.marnixkammer.adventofcode.util.Util.*;
 
 @Log4j2
 class Puzzle03 {
@@ -44,28 +42,22 @@ class Puzzle03 {
     }
 
     private long getBankJolt(final BigInteger bank, final int numJolts) {
-        final List<Character> chars = toCharStream(bank.toString()).toList();
+        final int[] digits = toDigits(bank.toString());
         final int[] largestJolts = new int[numJolts];
-        for (int c = 0; c < chars.size(); c++) {
-            final int digit = chars.get(c) - '0';
-            final int startPos = Math.max(0, numJolts - (chars.size() - c));
+        for (int i = 0; i < digits.length; i++) {
+            final int digit = digits[i];
+            final int startPos = max(0, numJolts - (digits.length - i));
             for (int pos = startPos; pos < numJolts; pos++) {
                 if (digit > largestJolts[pos]) {
                     largestJolts[pos] = digit;
-                    for (int otherPos = pos + 1; otherPos < numJolts; otherPos++) {
-                        largestJolts[otherPos] = 0;
-                    }
+                    fill(largestJolts, pos + 1, numJolts, 0);
                     break;
                 }
             }
         }
-        final long jolt = getJolt(largestJolts);
+        final long jolt = concatNumbers(largestJolts).longValueExact();
         log.trace("jolt for bank {}: {}", bank, jolt);
         return jolt;
-    }
-
-    private long getJolt(final int[] digits) {
-        return parseLong(Arrays.stream(digits).mapToObj(d -> d + "").collect(joining()));
     }
 
     private BigInteger parseLine(final String line) {

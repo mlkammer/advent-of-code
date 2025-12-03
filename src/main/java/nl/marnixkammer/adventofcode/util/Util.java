@@ -3,12 +3,14 @@ package nl.marnixkammer.adventofcode.util;
 import lombok.SneakyThrows;
 import lombok.experimental.UtilityClass;
 
+import java.math.BigInteger;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.*;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static java.lang.Integer.parseInt;
@@ -31,6 +33,14 @@ public class Util {
         return readLinesStream(resource).toList();
     }
 
+    public static int[] toDigits(final String string) {
+        return toDigitStream(string).toArray();
+    }
+
+    public static IntStream toDigitStream(final String string) {
+        return toCharStream(string).mapToInt(c -> c - '0');
+    }
+
     public static Stream<Character> toCharStream(final String string) {
         final List<Character> chars = new ArrayList<>();
         final char[] charArray = string.toCharArray();
@@ -46,6 +56,10 @@ public class Util {
 
     public static Stream<String> splitToStream(final String string, final String delimiterRegex) {
         return Stream.of(string.split(delimiterRegex)).filter(s -> !s.isBlank());
+    }
+
+    public BigInteger concatNumbers(final int[] digits) {
+        return new BigInteger(Arrays.stream(digits).mapToObj(d -> d + "").collect(joining()));
     }
 
     public static <T> Stream<T> readLinesStream(final String resource, final Function<String, T> lineParseFunction) {
