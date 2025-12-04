@@ -20,7 +20,7 @@ class Puzzle03 {
 
     private void run() {
         input = readLines("aoc2025/puzzle03_input.txt", this::parseLine);
-        log.debug("input (size {}): {}", input.size(), input);
+        log.trace("input (size {}): {}", input.size(), input);
         long start = System.currentTimeMillis();
 
         final var result1 = part1();

@@ -21,7 +21,7 @@ class Puzzle02 {
     private void run() {
         String text = readString("aoc2025/puzzle02_input.txt");
         input = splitToStream(text, ",").map(this::parseIdPair).toList();
-        log.info("input (size {}): {}", input.size(), input);
+        log.trace("input (size {}): {}", input.size(), input);
         long start = System.currentTimeMillis();
 
         final var result1 = part1();

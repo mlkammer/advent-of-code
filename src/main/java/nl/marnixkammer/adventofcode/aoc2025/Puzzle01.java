@@ -18,6 +18,7 @@ class Puzzle01 {
 
     private void run() {
         input = readLines("aoc2025/puzzle01_input.txt", this::parseLine);
+        log.trace("input (size {}): {}", input.size(), input);
         long start = System.currentTimeMillis();
 
         final var result1 = part1();
