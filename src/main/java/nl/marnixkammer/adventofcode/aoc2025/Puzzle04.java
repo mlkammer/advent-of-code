@@ -24,17 +24,17 @@ class Puzzle04 {
         log.trace("input: {}", input);
         long start = System.currentTimeMillis();
 
-        final var result1 = part1();
+        final long result1 = part1();
         log.info("part1: {}", result1);
 
-        final var result2 = part2();
+        final long result2 = part2();
         log.info("part2: {}", result2);
 
         long end = System.currentTimeMillis();
         log.info("Took {} ms.", (end - start));
     }
 
-    private Object part1() {
+    private long part1() {
         return input.findPositions((_, c) -> c == '@')
                 .mapToInt(pos -> isAccessible(pos) ? 1 : 0)
                 .sum();
@@ -56,7 +56,7 @@ class Puzzle04 {
         return true;
     }
 
-    private Object part2() {
+    private long part2() {
         final Set<Position> papers = getPapers();
         final long initialPaperCount = papers.size();
         long removed;

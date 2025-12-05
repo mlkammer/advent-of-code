@@ -24,17 +24,17 @@ class Puzzle02 {
         log.trace("input (size {}): {}", input.size(), input);
         long start = System.currentTimeMillis();
 
-        final var result1 = part1();
+        final long result1 = part1();
         log.info("part1: {}", result1);
 
-        final var result2 = part2();
+        final long result2 = part2();
         log.info("part2: {}", result2);
 
         long end = System.currentTimeMillis();
         log.info("Took {} ms.", (end - start));
     }
 
-    private Object part1() {
+    private long part1() {
         return input.stream().flatMapToLong(this::getInvalidIds).sum();
     }
 
@@ -51,7 +51,7 @@ class Puzzle02 {
         return firstPart.equals(secondPart);
     }
 
-    private Object part2() {
+    private long part2() {
         return input.stream().flatMapToLong(this::getInvalidIdsNTimes).sum();
     }
 

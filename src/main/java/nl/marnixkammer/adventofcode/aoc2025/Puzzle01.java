@@ -21,17 +21,17 @@ class Puzzle01 {
         log.trace("input (size {}): {}", input.size(), input);
         long start = System.currentTimeMillis();
 
-        final var result1 = part1();
+        final int result1 = part1();
         log.info("part1: {}", result1);
 
-        final var result2 = part2();
+        final int result2 = part2();
         log.info("part2: {}", result2);
 
         long end = System.currentTimeMillis();
         log.info("Took {} ms.", (end - start));
     }
 
-    private Object part1() {
+    private int part1() {
         int pos = 50;
         int numZeros = 0;
         for (final Rotation rotation : input) {
@@ -53,7 +53,7 @@ class Puzzle01 {
         return numZeros;
     }
 
-    private Object part2() {
+    private int part2() {
         int pos = 50;
         int numZeros = 0;
         for (final Rotation rotation : input) {
