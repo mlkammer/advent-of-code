@@ -18,7 +18,7 @@ class PuzzleTemplate {
     private void run() {
         input = readLines("aoc2025/puzzleXX_input.txt", this::parseLine);
         log.debug("input (size {}): {}", input.size(), input);
-        long start = System.currentTimeMillis();
+        final long start = System.currentTimeMillis();
 
         final var result1 = part1();
         log.info("part1: {}", result1);
@@ -26,7 +26,7 @@ class PuzzleTemplate {
         final var result2 = part2();
         log.info("part2: {}", result2);
 
-        long end = System.currentTimeMillis();
+        final long end = System.currentTimeMillis();
         log.info("Took {} ms.", (end - start));
     }
 

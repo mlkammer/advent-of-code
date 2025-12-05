@@ -22,7 +22,7 @@ class Puzzle04 {
     private void run() {
         input = readCharMatrix("aoc2025/puzzle04_input.txt");
         log.trace("input: {}", input);
-        long start = System.currentTimeMillis();
+        final long start = System.currentTimeMillis();
 
         final long result1 = part1();
         log.info("part1: {}", result1);
@@ -30,7 +30,7 @@ class Puzzle04 {
         final long result2 = part2();
         log.info("part2: {}", result2);
 
-        long end = System.currentTimeMillis();
+        final long end = System.currentTimeMillis();
         log.info("Took {} ms.", (end - start));
     }
 

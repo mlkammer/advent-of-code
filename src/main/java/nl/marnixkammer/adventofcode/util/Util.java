@@ -54,6 +54,10 @@ public class Util {
         return splitToStream(string, delimiterRegex).toList();
     }
 
+    public static Stream<String> splitToLines(final String multiline) {
+        return splitToStream(multiline, "\r?\n");
+    }
+
     public static Stream<String> splitToStream(final String string, final String delimiterRegex) {
         return Stream.of(string.split(delimiterRegex)).filter(s -> !s.isBlank());
     }

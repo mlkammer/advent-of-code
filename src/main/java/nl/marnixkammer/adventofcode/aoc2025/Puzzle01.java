@@ -19,7 +19,7 @@ class Puzzle01 {
     private void run() {
         input = readLines("aoc2025/puzzle01_input.txt", this::parseLine);
         log.trace("input (size {}): {}", input.size(), input);
-        long start = System.currentTimeMillis();
+        final long start = System.currentTimeMillis();
 
         final int result1 = part1();
         log.info("part1: {}", result1);
@@ -27,7 +27,7 @@ class Puzzle01 {
         final int result2 = part2();
         log.info("part2: {}", result2);
 
-        long end = System.currentTimeMillis();
+        final long end = System.currentTimeMillis();
         log.info("Took {} ms.", (end - start));
     }
 
