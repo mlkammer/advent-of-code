@@ -92,6 +92,22 @@ public class Matrix<T> {
         return map;
     }
 
+    public List<List<T>> getRows() {
+        return cells;
+    }
+
+    public List<List<T>> getColumns() {
+        return IntStream.range(0, numCols)
+                .mapToObj(this::getColumn)
+                .toList();
+    }
+
+    private List<T> getColumn(int col) {
+        return IntStream.range(0, numRows)
+                .mapToObj(row -> cells.get(row).get(col))
+                .toList();
+    }
+
     @Override
     public String toString() {
         return cells.stream()

@@ -112,6 +112,15 @@ public class Util {
         return readMatrix(resource, (position, cell) -> cellParseFunction.apply(cell));
     }
 
+    public static Matrix<String> readMatrixSpaceSeparated(final String resource) {
+        final List<String> lines = readLines(resource);
+        final List<List<String>> cells = new ArrayList<>();
+        for (final String line : lines) {
+            cells.add(splitToList(line, " "));
+        }
+        return new Matrix<>(cells);
+    }
+
     private static <T> List<T> readList(final String line, final int row, final BiFunction<Position, Character, T> cellParser) {
         final char[] chars = line.toCharArray();
         final List<T> cells = new ArrayList<>();
