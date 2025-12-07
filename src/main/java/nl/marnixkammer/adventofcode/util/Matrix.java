@@ -114,4 +114,8 @@ public class Matrix<T> {
                 .map(row -> row.stream().map(Object::toString).collect(joining()))
                 .collect(joining("\n"));
     }
+
+    public String size() {
+        return "(%dx%d)".formatted(numRows, numCols);
+    }
 }
