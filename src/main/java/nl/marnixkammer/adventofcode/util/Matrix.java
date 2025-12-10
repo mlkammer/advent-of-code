@@ -8,6 +8,8 @@ import java.util.function.Predicate;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
+import static java.lang.Math.max;
+import static java.lang.Math.min;
 import static java.util.Collections.emptyList;
 import static java.util.stream.Collectors.joining;
 import static java.util.stream.Collectors.toCollection;
@@ -106,6 +108,29 @@ public class Matrix<T> {
         return IntStream.range(0, numRows)
                 .mapToObj(row -> cells.get(row).get(col))
                 .toList();
+    }
+
+    public void fillArea(final Position from, final Position to, final T cell) {
+        int lowestRow = min(from.row(), to.row());
+        int highestRow = max(from.row(), to.row());
+        int lowestCol = min(from.col(), to.col());
+        int highestCol = max(from.col(), to.col());
+        for (int row = lowestRow; row <= highestRow; row++) {
+            for (int col = lowestCol; col <= highestCol; col++) {
+                set(new Position(row, col), cell);
+            }
+        }
+    }
+
+    public Matrix<T> copy() {
+        Matrix<T> copy = new Matrix<>(numRows, numCols, null);
+        for (int r = 0; r < numRows; r++) {
+            final List<T> row = cells.get(r);
+            for (int c = 0; c < row.size(); c++) {
+                copy.set(new Position(r, c), row.get(c));
+            }
+        }
+        return copy;
     }
 
     @Override
