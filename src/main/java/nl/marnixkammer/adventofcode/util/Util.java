@@ -142,4 +142,12 @@ public class Util {
         directedGraph.forEach((v1, v2s) -> v2s.forEach(v2 -> undirectedGraph.computeIfAbsent(v2, k -> new HashSet<>()).add(v1)));
         return undirectedGraph;
     }
+
+    public static Stream<Boolean> toStream(final boolean[] flags) {
+        final List<Boolean> list = new ArrayList<>();
+        for (final boolean flag : flags) {
+            list.add(flag);
+        }
+        return list.stream();
+    }
 }
