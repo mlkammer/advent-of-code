@@ -77,6 +77,10 @@ public class Util {
                 .filter(line -> !line.isBlank());
     }
 
+    public static List<String> readParagraphs(final String resource) {
+        return readParagraphsStream(resource).toList();
+    }
+
     public static Stream<String> readParagraphsStream(final String resource) {
         return splitToStream(readStringWithLineBreaks(resource), "\r?\n\r?\n");
     }
