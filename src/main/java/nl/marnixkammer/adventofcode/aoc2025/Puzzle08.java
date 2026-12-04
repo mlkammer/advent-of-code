@@ -3,6 +3,7 @@ package nl.marnixkammer.adventofcode.aoc2025;
 import lombok.extern.log4j.Log4j2;
 
 import java.util.*;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static java.lang.Integer.parseInt;
@@ -90,16 +91,19 @@ class Puzzle08 {
     }
 
     private Stream<Line3D> getAllLines() {
-        return allPoints.stream().flatMap(a ->
-                allPoints.stream().filter(b -> b != a).map(b -> new Line3D(a, b)))
-                .distinct();
+        List<Point3D> pts = new ArrayList<>(allPoints);
+        return IntStream.range(0, pts.size()).boxed()
+                .flatMap(i ->
+                        IntStream.range(i + 1, pts.size())
+                                .mapToObj(j -> new Line3D(pts.get(i), pts.get(j)))
+                );
     }
 
     private long calcSizeProductOfThreeLargest(final Collection<Circuit> circuits) {
         log.info("All found circuits ({}): {}", circuits.size(), circuits);
         final List<Circuit> sortedCircuits = new ArrayList<>(circuits);
         sortedCircuits.sort(comparing((Circuit c) -> c.points.size()).reversed());
-        log.info("Sorted circuits ({}): {}",  sortedCircuits.size(), sortedCircuits);
+        log.info("Sorted circuits ({}): {}", sortedCircuits.size(), sortedCircuits);
         long sizeProduct = 1;
         for (int i = 0; i < 3; i++) {
             final Circuit circuit = sortedCircuits.removeFirst();
@@ -145,19 +149,14 @@ class Puzzle08 {
 
         @Override
         public boolean equals(final Object o) {
-            if (this == o) return true;
-            if (o == null || getClass() != o.getClass()) return false;
-            final Line3D that = (Line3D) o;
-            return isExactlyEqualTo(that) || isExactlyEqualTo(that.reverse());
-        }
-
-        private boolean isExactlyEqualTo(Line3D that) {
-            return a.equals(that.a) && b.equals(that.b);
+            if (!(o instanceof Line3D l)) return false;
+            return (a.equals(l.a) && b.equals(l.b))
+                    || (a.equals(l.b) && b.equals(l.a));
         }
 
         @Override
         public int hashCode() {
-            return a.hashCode() * b.hashCode();
+            return a.hashCode() ^ b.hashCode();
         }
 
         public Line3D reverse() {
