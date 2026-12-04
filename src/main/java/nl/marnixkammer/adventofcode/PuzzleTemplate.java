@@ -16,7 +16,7 @@ class PuzzleTemplate {
     }
 
     private void run() {
-        input = readLines("aoc2025/puzzleXX_input.txt", this::parseLine);
+        input = readLines("aoc2026/puzzleXX_input.txt", this::parseLine);
         log.debug("input (size {}): {}", input.size(), input);
         final long start = System.currentTimeMillis();
 
