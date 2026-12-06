@@ -43,6 +43,10 @@ public class Matrix<T> {
         this(matrix.cells);
     }
 
+    public T get(final int row, final int col) {
+        return get(new Position(row, col));
+    }
+
     public T get(final Position position) {
         return cells.get(position.row()).get(position.col());
     }
