@@ -50,12 +50,20 @@ public class Util {
         return chars.stream();
     }
 
+    public static List<String> splitToList(final String string) {
+        return splitToStream(string).toList();
+    }
+
     public static List<String> splitToList(final String string, final String delimiterRegex) {
         return splitToStream(string, delimiterRegex).toList();
     }
 
     public static Stream<String> splitToLines(final String multiline) {
         return splitToStream(multiline, "\r?\n");
+    }
+
+    public static Stream<String> splitToStream(final String string) {
+        return splitToStream(string, " ");
     }
 
     public static Stream<String> splitToStream(final String string, final String delimiterRegex) {
