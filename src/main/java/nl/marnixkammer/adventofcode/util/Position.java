@@ -18,6 +18,10 @@ public record Position(int row, int col) implements Comparable<Position> {
         return new Position(col, row);
     }
 
+    public Position negate() {
+        return new Position(-row, -col);
+    }
+
     public Position add(final Position diff) {
         return new Position(row + diff.row, col + diff.col);
     }
@@ -64,6 +68,10 @@ public record Position(int row, int col) implements Comparable<Position> {
     @Override
     public String toString() {
         return row + "," + col;
+    }
+
+    public String toStringWithSignum() {
+        return (row >= 0 ? "+" : "") + row + "," + (col >= 0 ? "+" : "") + col;
     }
 
     @Override
