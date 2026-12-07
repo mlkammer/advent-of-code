@@ -19,7 +19,6 @@
         <version.junit>6.0.1</version.junit>
         <version.log4j-api>2.25.2</version.log4j-api>
         <version.lombok>1.18.42</version.lombok>
-        <version.ssc-lp>4.7.8</version.ssc-lp>
         <version.z3-turnkey>4.13.0</version.z3-turnkey>
 
         <!-- Other -->
@@ -64,11 +63,6 @@
             <groupId>tools.aqua</groupId>
             <artifactId>z3-turnkey</artifactId>
             <version>${version.z3-turnkey}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.ssclab</groupId>
-            <artifactId>SSC-LP</artifactId>
-            <version>${version.ssc-lp}</version>
         </dependency>
 
         <!-- Test dependencies -->

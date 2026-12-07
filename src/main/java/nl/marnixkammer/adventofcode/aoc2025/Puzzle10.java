@@ -3,14 +3,11 @@ package nl.marnixkammer.adventofcode.aoc2025;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
-import nl.marnixkammer.adventofcode.algo.LinearProgramming;
 
 import java.util.*;
-import java.util.stream.IntStream;
 
 import static java.lang.String.join;
 import static java.util.stream.Collectors.joining;
-import static nl.marnixkammer.adventofcode.algo.LinearProgramming.optimizeWithSimplexSolver;
 import static nl.marnixkammer.adventofcode.util.Util.*;
 
 @Log4j2
@@ -53,7 +50,7 @@ class Puzzle10 {
             for (final Button button : machine.buttons) {
                 final MachineLightsState newState = state.press(button);
                 if (newState.isGoalState()) {
-                    log.info("Found goal state for machine in {} presses: {}", newState.numButtonPresses, machine);
+                    log.debug("Found goal state for machine in {} presses: {}", newState.numButtonPresses, machine);
                     return newState.numButtonPresses;
                 } else if (!memoized.contains(newState.lights)) {
                     states.add(newState);
@@ -63,42 +60,170 @@ class Puzzle10 {
         }
         throw new NoSuchElementException();
     }
-
     private Object part2() {
         return machines.stream().mapToInt(this::calcMinimumButtonPressesForJoltagesGoal).sum();
     }
 
     private int calcMinimumButtonPressesForJoltagesGoal(final Machine machine) {
-        // Optimization objective function: minimize the total number of button presses, where each button press is 1
-        // Example: {1, 1, 1, 1, 1} in case of 5 buttons
-        final int[] objectiveCoefficients = new int[machine.buttons.size()];
-        Arrays.fill(objectiveCoefficients, 1);
-        final LinearProgramming.ObjectiveFunction objectiveFunction = new LinearProgramming.ObjectiveFunction(objectiveCoefficients, LinearProgramming.GoalType.MINIMIZE);
+        final int numCounters = machine.joltagesGoalState.joltages().length;
+        final int numButtons = machine.buttons.size();
+        final double[][] matrix = new double[numCounters][numButtons + 1];
 
-        // Constraints: the buttons which include a joltage index have a coefficient of 1, and those should lead up to
-        // the required joltage number for that joltage index.
-        final List<LinearProgramming.LinearConstraint> linearConstraints = IntStream.range(0, machine.joltagesGoalState.joltages().length)
-                .mapToObj(i -> {
-                    // Example: {1, 1, 0, 0, 1} for a button if that button consists of joltage indexes 1, 2 and 4
-                    final int[] buttonCoefficients = machine.buttons.stream()
-                            .mapToInt(b -> b.indices.contains(i) ? 1 : 0)
-                            .toArray();
-                    final int joltageGoal = machine.joltagesGoalState.joltages()[i];
-                    return new LinearProgramming.LinearConstraint(buttonCoefficients, LinearProgramming.Relationship.EQ, joltageGoal);
-                }).toList();
-
-        // Execute the solver
-        final LinearProgramming.OptimizationResult optimizationResult = optimizeWithSimplexSolver(objectiveFunction, linearConstraints);
-        final int[] pressesPerButton = optimizationResult.coefficients();
-        final int numButtonPresses = optimizationResult.objectiveFunctionValue();
-        log.info("Found goal state for machine in {} presses {}: {}", numButtonPresses, pressesPerButton, machine);
-        final MachineJoltagesState state = calculateJoltageState(machine, pressesPerButton);
-        if (state.isGoalState) {
-            return numButtonPresses;
-        } else {
-            throw new IllegalStateException("Executed %s button presses for machine, but led to state %s instead of goal: %s"
-                    .formatted(Arrays.toString(pressesPerButton), state.joltages, machine));
+        for (int counter = 0; counter < numCounters; counter++) {
+            for (int button = 0; button < numButtons; button++) {
+                matrix[counter][button] = machine.buttons.get(button).indices.contains(counter) ? 1 : 0;
+            }
+            matrix[counter][numButtons] = machine.joltagesGoalState.joltages()[counter];
         }
+
+        final ReducedLinearSystem reducedLinearSystem = reduce(matrix, numButtons);
+        final int[] maximumPressesByButton = maximumPressesByButton(machine);
+        final int[] pressesPerButton = new int[numButtons];
+        final int result = findMinimumIntegerSolution(
+                machine,
+                reducedLinearSystem,
+                maximumPressesByButton,
+                pressesPerButton,
+                0
+        );
+
+        if (result == Integer.MAX_VALUE) {
+            throw new NoSuchElementException("Could not find joltage solution for machine: " + machine);
+        }
+
+        log.debug("Found goal state for machine in {} presses: {}", result, machine);
+        return result;
+    }
+
+    private ReducedLinearSystem reduce(final double[][] matrix, final int numVariables) {
+        final int numRows = matrix.length;
+        final int[] pivotRowByColumn = new int[numVariables];
+        Arrays.fill(pivotRowByColumn, -1);
+
+        int row = 0;
+        for (int column = 0; column < numVariables && row < numRows; column++) {
+            int pivotRow = row;
+            while (pivotRow < numRows && Math.abs(matrix[pivotRow][column]) < 0.000000001) {
+                pivotRow++;
+            }
+
+            if (pivotRow == numRows) {
+                continue;
+            }
+
+            final double[] temp = matrix[row];
+            matrix[row] = matrix[pivotRow];
+            matrix[pivotRow] = temp;
+
+            final double pivot = matrix[row][column];
+            for (int c = column; c <= numVariables; c++) {
+                matrix[row][c] /= pivot;
+            }
+
+            for (int r = 0; r < numRows; r++) {
+                if (r == row) {
+                    continue;
+                }
+
+                final double factor = matrix[r][column];
+                if (Math.abs(factor) < 0.000000001) {
+                    continue;
+                }
+
+                for (int c = column; c <= numVariables; c++) {
+                    matrix[r][c] -= factor * matrix[row][c];
+                }
+            }
+
+            pivotRowByColumn[column] = row;
+            row++;
+        }
+
+        final List<Integer> freeColumns = new ArrayList<>();
+        for (int column = 0; column < numVariables; column++) {
+            if (pivotRowByColumn[column] == -1) {
+                freeColumns.add(column);
+            }
+        }
+
+        return new ReducedLinearSystem(matrix, pivotRowByColumn, freeColumns);
+    }
+
+    private int[] maximumPressesByButton(final Machine machine) {
+        final int[] maximumPressesByButton = new int[machine.buttons.size()];
+
+        for (int buttonIndex = 0; buttonIndex < machine.buttons.size(); buttonIndex++) {
+            final Button button = machine.buttons.get(buttonIndex);
+            int maximumPresses = Integer.MAX_VALUE;
+
+            for (final int counterIndex : button.indices) {
+                maximumPresses = Math.min(maximumPresses, machine.joltagesGoalState.joltages()[counterIndex]);
+            }
+
+            maximumPressesByButton[buttonIndex] = maximumPresses;
+        }
+
+        return maximumPressesByButton;
+    }
+
+    private int findMinimumIntegerSolution(final Machine machine, final ReducedLinearSystem reducedLinearSystem,
+                                           final int[] maximumPressesByButton, final int[] pressesPerButton, final int freeVariableIndex) {
+        if (freeVariableIndex == reducedLinearSystem.freeColumns.size()) {
+            return calculatePivotVariablesAndValidate(machine, reducedLinearSystem, pressesPerButton);
+        }
+
+        final int buttonIndex = reducedLinearSystem.freeColumns.get(freeVariableIndex);
+        int minimumPresses = Integer.MAX_VALUE;
+
+        for (int presses = 0; presses <= maximumPressesByButton[buttonIndex]; presses++) {
+            pressesPerButton[buttonIndex] = presses;
+
+            final int candidate = findMinimumIntegerSolution(
+                    machine,
+                    reducedLinearSystem,
+                    maximumPressesByButton,
+                    pressesPerButton,
+                    freeVariableIndex + 1
+            );
+
+            minimumPresses = Math.min(minimumPresses, candidate);
+        }
+
+        pressesPerButton[buttonIndex] = 0;
+        return minimumPresses;
+    }
+
+    private int calculatePivotVariablesAndValidate(final Machine machine, final ReducedLinearSystem reducedLinearSystem, final int[] pressesPerButton) {
+        final int numButtons = machine.buttons.size();
+
+        for (int buttonIndex = 0; buttonIndex < numButtons; buttonIndex++) {
+            final int pivotRow = reducedLinearSystem.pivotRowByColumn[buttonIndex];
+            if (pivotRow == -1) {
+                continue;
+            }
+
+            double value = reducedLinearSystem.matrix[pivotRow][numButtons];
+            for (final int freeColumn : reducedLinearSystem.freeColumns) {
+                value -= reducedLinearSystem.matrix[pivotRow][freeColumn] * pressesPerButton[freeColumn];
+            }
+
+            final int roundedValue = (int) Math.round(value);
+            if (roundedValue < 0 || Math.abs(value - roundedValue) > 0.000000001) {
+                return Integer.MAX_VALUE;
+            }
+
+            pressesPerButton[buttonIndex] = roundedValue;
+        }
+
+        final MachineJoltagesState state = calculateJoltageState(machine, pressesPerButton);
+        if (!state.isGoalState) {
+            return Integer.MAX_VALUE;
+        }
+
+        return Arrays.stream(pressesPerButton).sum();
+    }
+
+    private record ReducedLinearSystem(double[][] matrix, int[] pivotRowByColumn, List<Integer> freeColumns) {
     }
 
     private MachineJoltagesState calculateJoltageState(final Machine machine, final int[] pressesPerButton) {
@@ -112,7 +237,6 @@ class Puzzle10 {
         }
         return state;
     }
-
 
     @Getter
     @RequiredArgsConstructor
