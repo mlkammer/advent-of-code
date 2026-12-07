@@ -14,6 +14,7 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static java.lang.Integer.parseInt;
+import static java.util.Collections.unmodifiableMap;
 import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.*;
@@ -150,9 +151,13 @@ public class Util {
 
     public static <T> Map<T, Set<T>> readUndirectedGraph(final String resource, final String edgeSeparator, final Function<String, T> vertexParseFunction) {
         final Map<T, Set<T>> directedGraph = readDirectedGraph(resource, edgeSeparator, vertexParseFunction);
+        return changeDirectedToUndirectedGraph(directedGraph);
+    }
+
+    public static <T> Map<T, Set<T>> changeDirectedToUndirectedGraph(final Map<T, Set<T>> directedGraph) {
         final Map<T, Set<T>> undirectedGraph = new HashMap<>(Map.copyOf(directedGraph));
         directedGraph.forEach((v1, v2s) -> v2s.forEach(v2 -> undirectedGraph.computeIfAbsent(v2, k -> new HashSet<>()).add(v1)));
-        return undirectedGraph;
+        return unmodifiableMap(undirectedGraph);
     }
 
     public static Stream<Boolean> toStream(final boolean[] flags) {
@@ -161,5 +166,18 @@ public class Util {
             list.add(flag);
         }
         return list.stream();
+    }
+
+    public static <T> Set<Map.Entry<T, T>> findAllPairs(final Set<T> elements) {
+        final List<T> list = elements.stream().toList();
+        final Set<Map.Entry<T, T>> pairs = new LinkedHashSet<>();
+        for (int i = 0; i < list.size(); i++) {
+            final T element1 = list.get(i);
+            for (int j = i + 1; j < list.size(); j++) {
+                final T element2 = list.get(j);
+                pairs.add(Map.entry(element1, element2));
+            }
+        }
+        return pairs;
     }
 }

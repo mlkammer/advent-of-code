@@ -26,11 +26,11 @@ public class Matrix<T> {
     }
 
     public Matrix(final int numRows, final int numCols, final T emptyCell) {
-        this(IntStream.range(0, numRows)
-                .mapToObj(row -> (List<T>) IntStream.range(0, numCols)
-                        .mapToObj(col -> emptyCell)
+        this((List<List<T>>) IntStream.range(0, numRows)
+                .mapToObj(_ -> (List<T>) IntStream.range(0, numCols)
+                        .mapToObj(_ -> emptyCell)
                         .collect(toCollection(ArrayList::new)))
-                .toList());
+                .collect(toCollection(ArrayList::new)));
     }
 
     public Matrix(final List<List<T>> cells) {
@@ -39,7 +39,7 @@ public class Matrix<T> {
         numCols = cells.getFirst().size();
     }
 
-    public Matrix(final Matrix<T> matrix) {
+    protected Matrix(final Matrix<T> matrix) {
         this(matrix.cells);
     }
 
@@ -76,7 +76,7 @@ public class Matrix<T> {
     }
 
     public Optional<Position> findPosition(final Predicate<? super T> filter) {
-        return findPositions((pos, cell) -> filter.test(cell)).findFirst();
+        return findPositions((_, cell) -> filter.test(cell)).findFirst();
     }
 
     public Stream<Position> findPositions(final BiPredicate<Position, ? super T> filter) {
@@ -124,6 +124,30 @@ public class Matrix<T> {
                 set(new Position(row, col), cell);
             }
         }
+    }
+
+    public void flipHorizontally() {
+        for (int r = 0; r < numRows; r++) {
+            final List<T> row = cells.get(r);
+            Collections.reverse(row);
+        }
+    }
+
+    public void flipVertically() {
+        Collections.reverse(cells);
+    }
+
+    public void rotateRight() {
+        final List<List<T>> newCells = new ArrayList<>();
+        for (int c = 0; c < numCols; c++) {
+            final List<T> newRow = new ArrayList<>();
+            for (int r = numRows - 1; r >= 0; r--) {
+                newRow.add(cells.get(r).get(c));
+            }
+            newCells.add(newRow);
+        }
+        cells.clear();
+        cells.addAll(newCells);
     }
 
     public Matrix<T> copy() {

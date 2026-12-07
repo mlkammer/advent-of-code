@@ -73,6 +73,7 @@ public class GraphUtil {
             final T current = path.getLast();
             if (current.equals(dest)) {
                 log.debug("shortest path from {}->{} (length {}): {}", src, dest, path.size(), path);
+                return path;
             }
             exploreAdjacentNodes(graph, current, path, queue);
         }
