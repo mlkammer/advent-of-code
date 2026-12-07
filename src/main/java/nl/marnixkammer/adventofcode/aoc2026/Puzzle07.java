@@ -1,5 +1,12 @@
 package nl.marnixkammer.adventofcode.aoc2026;
 
+import com.microsoft.z3.Context;
+import com.microsoft.z3.Expr;
+import com.microsoft.z3.Model;
+import com.microsoft.z3.RatNum;
+import com.microsoft.z3.RealExpr;
+import com.microsoft.z3.Solver;
+import com.microsoft.z3.Status;
 import lombok.Value;
 import lombok.extern.log4j.Log4j2;
 import nl.marnixkammer.adventofcode.util.Position;
@@ -45,15 +52,16 @@ class Puzzle07 {
     }
 
     private Object part1() {
-        return findPosition2("SHOVEL");
+        return findPosition("SHOVEL");
     }
 
     private Object part2() {
-        // TODO Implement this, the below doesn't work for finding X
-        return 0L; // findPosition2("X");
+        try (final Context ctx = new Context()) {
+            return findSolutionWithZ3(ctx, "X");
+        }
     }
 
-    private Position findPosition2(final String startId) {
+    private Position findPosition(final String startId) {
         // First pass: record all initial given positions in a separate map, and remove any instr for those IDs
         final Map<String, Set<Instr>> instructions = new HashMap<>();
         final Map<String, Position> found = new HashMap<>();
@@ -107,6 +115,67 @@ class Puzzle07 {
         }
 
         return found.get(startId);
+    }
+
+    private Position findSolutionWithZ3(final Context ctx, final String startId) {
+        final Solver solver = ctx.mkSolver();
+        final Map<String, PointVars> vars = new HashMap<>();
+        final RealExpr two = ctx.mkReal(2);
+
+        // Turn all instructions into equations for the Z3 solver
+        for (final Instr instruction : instructionsById.values().stream().flatMap(Set::stream).toList()) {
+            switch (instruction) {
+                case IdAtPos idAtPos -> {
+                    final PointVars point = pointVars(ctx, vars, idAtPos.getId());
+                    solver.add(ctx.mkEq(point.row(), ctx.mkReal(idAtPos.getPos().row())));
+                    solver.add(ctx.mkEq(point.col(), ctx.mkReal(idAtPos.getPos().col())));
+                }
+                case IdFromOtherId idFromOtherId -> {
+                    final PointVars point = pointVars(ctx, vars, idFromOtherId.getId());
+                    final PointVars other = pointVars(ctx, vars, idFromOtherId.getOtherId());
+                    solver.add(ctx.mkEq(point.row(), ctx.mkAdd(other.row(), ctx.mkReal(idFromOtherId.getDiff().row()))));
+                    solver.add(ctx.mkEq(point.col(), ctx.mkAdd(other.col(), ctx.mkReal(idFromOtherId.getDiff().col()))));
+                }
+                case IdBetweenOtherIds idBetweenOtherIds -> {
+                    final PointVars point = pointVars(ctx, vars, idBetweenOtherIds.getId());
+                    final PointVars other1 = pointVars(ctx, vars, idBetweenOtherIds.getOtherId1());
+                    final PointVars other2 = pointVars(ctx, vars, idBetweenOtherIds.getOtherId2());
+                    solver.add(ctx.mkEq(ctx.mkMul(point.row(), two), ctx.mkAdd(other1.row(), other2.row())));
+                    solver.add(ctx.mkEq(ctx.mkMul(point.col(), two), ctx.mkAdd(other1.col(), other2.col())));
+                }
+                default -> throw new IllegalArgumentException("Unsupported instruction for Z3 solving: " + instruction);
+            }
+        }
+
+        // Check whether the problem is satisfiable
+        final Status status = solver.check();
+        if (status != Status.SATISFIABLE) {
+            throw new IllegalStateException("Problem not satisfiable even with Z3, status: " + status);
+        }
+
+        // Get the solved positions from the model and return the position for the requested ID
+        final Model model = solver.getModel();
+        final PointVars x = pointVars(ctx, vars, startId);
+        return new Position(
+                toInt(model.eval(x.row(), true)),
+                toInt(model.eval(x.col(), true)));
+    }
+
+    private PointVars pointVars(final Context ctx, final Map<String, PointVars> vars, final String id) {
+        return vars.computeIfAbsent(id, name -> new PointVars(
+                ctx.mkRealConst(name + "_row"),
+                ctx.mkRealConst(name + "_col")
+        ));
+    }
+
+    private int toInt(final Expr<?> expr) {
+        if (!(expr instanceof RatNum ratNum)) {
+            throw new IllegalArgumentException("Expression is not a RatNum: " + expr);
+        }
+        return ratNum.getNumerator().getInt() / ratNum.getDenominator().getInt();
+    }
+
+    private record PointVars(RealExpr row, RealExpr col) {
     }
 
     private Instr parseLine(final String line) {
