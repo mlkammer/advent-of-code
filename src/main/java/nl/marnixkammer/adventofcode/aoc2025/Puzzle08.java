@@ -37,57 +37,35 @@ class Puzzle08 {
     private long part1() {
         final List<Circuit> circuits = new ArrayList<>();
         final Map<Point3D, Circuit> circuitsByPoint = new HashMap<>();
-        /*
-        input.forEach(box -> {
-            final Circuit c = new Circuit(new HashSet<>(Set.of(box)));
-            circuits.add(c);
-            circuitsByPoint.put(box, c);
-        });
-        */
-        final Set<Point3D> unconnectedPoints = new HashSet<>(allPoints);
 
-        final List<Line3D> shortestLines = getAllLines().sorted(comparing(Line3D::distance)).limit(1000).toList();
+        allPoints.forEach(point -> {
+            final Circuit c = new Circuit(new HashSet<>(Set.of(point)));
+            circuits.add(c);
+            circuitsByPoint.put(point, c);
+        });
+
+        final List<Line3D> shortestLines = getAllLines().sorted(comparing(Line3D::squaredDistance)).limit(1000).toList();
         log.info("Shortest lines ({}): {}", shortestLines.size(), shortestLines);
         shortestLines.forEach(line -> {
-            addToCircuit(circuits, circuitsByPoint, line, unconnectedPoints);
-            checkNumberOfPoints(circuits, unconnectedPoints);
+            addToCircuit(circuits, circuitsByPoint, line);
+            checkNumberOfPoints(circuits);
         });
-        checkNumberOfPoints(circuits, unconnectedPoints);
+        checkNumberOfPoints(circuits);
         return calcSizeProductOfThreeLargest(circuits);
     }
 
-    private void addToCircuit(final List<Circuit> circuits, final Map<Point3D, Circuit> circuitsByPoint, final Line3D line,
-                              final Set<Point3D> unconnectedPoints) {
+    private void addToCircuit(final List<Circuit> circuits, final Map<Point3D, Circuit> circuitsByPoint, final Line3D line) {
         final Circuit c1 = circuitsByPoint.get(line.a);
         final Circuit c2 = circuitsByPoint.get(line.b);
-        if (c1 != null && c1 == c2) {
+        if (c1 == c2) {
             return;
         }
-        if (c1 == null && c2 == null) {
-            final Circuit newCircuit = new Circuit(new HashSet<>());
-            newCircuit.points().add(line.a);
-            newCircuit.points().add(line.b);
-            circuitsByPoint.put(line.a, newCircuit);
-            circuitsByPoint.put(line.b, newCircuit);
-            circuits.add(newCircuit);
-            unconnectedPoints.remove(line.a);
-            unconnectedPoints.remove(line.b);
-        } else if (c1 == null) {
-            c2.points().add(line.a);
-            circuitsByPoint.put(line.a, c2);
-            unconnectedPoints.remove(line.a);
-        } else if (c2 == null) {
-            c1.points().add(line.b);
-            circuitsByPoint.put(line.b, c1);
-            unconnectedPoints.remove(line.b);
-        } else {
-            final Circuit biggest = c1.points().size() >= c2.points().size() ? c1 : c2;
-            final Circuit smallest = biggest == c1 ? c2 : c1;
-            biggest.points.addAll(smallest.points);
-            smallest.points.forEach(point -> circuitsByPoint.put(point, biggest));
-            circuits.remove(smallest);
-            // smallest.points.clear(); // TODO this shouldn't even be necessary, as it will no longer be used
-        }
+
+        final Circuit biggest = c1.points().size() >= c2.points().size() ? c1 : c2;
+        final Circuit smallest = biggest == c1 ? c2 : c1;
+        biggest.points.addAll(smallest.points);
+        smallest.points.forEach(point -> circuitsByPoint.put(point, biggest));
+        circuits.remove(smallest);
     }
 
     private Stream<Line3D> getAllLines() {
@@ -114,12 +92,12 @@ class Puzzle08 {
         return sizeProduct;
     }
 
-    private void checkNumberOfPoints(Collection<Circuit> circuits, Set<Point3D> unconnectedPoints) {
+    private void checkNumberOfPoints(Collection<Circuit> circuits) {
         long totalCircuitsSize = circuits.stream().mapToLong(c -> c.points.size()).sum();
-        log.debug("Circuits: {}, total circuits size: {}, unconnected points: {}", circuits.size(), totalCircuitsSize, unconnectedPoints.size());
-        if (totalCircuitsSize + unconnectedPoints.size() != allPoints.size()) {
-            throw new IllegalStateException("Circuits total size %d + unconnected points %d != total points %d"
-                    .formatted(totalCircuitsSize, unconnectedPoints.size(), allPoints.size()));
+        log.debug("Circuits: {}, total circuits size: {}", circuits.size(), totalCircuitsSize);
+        if (totalCircuitsSize != allPoints.size()) {
+            throw new IllegalStateException("Circuits total size %d != total points %d"
+                    .formatted(totalCircuitsSize, allPoints.size()));
         }
     }
 
@@ -138,8 +116,8 @@ class Puzzle08 {
 
     private record Line3D(Point3D a, Point3D b) {
 
-        public double distance() {
-            return a.distanceTo(b);
+        public long squaredDistance() {
+            return a.squaredDistanceTo(b);
         }
 
         @Override
@@ -171,11 +149,11 @@ class Puzzle08 {
             return "%s,%s,%s".formatted(x, y, z);
         }
 
-        public double distanceTo(final Point3D other) {
-            final int dx = other.x - this.x;
-            final int dy = other.y - this.y;
-            final int dz = other.z - this.z;
-            return Math.sqrt(dx * dx + dy * dy + dz * dz);
+        public long squaredDistanceTo(final Point3D other) {
+            final long dx = (long) other.x - this.x;
+            final long dy = (long) other.y - this.y;
+            final long dz = (long) other.z - this.z;
+            return dx * dx + dy * dy + dz * dz;
         }
     }
 }

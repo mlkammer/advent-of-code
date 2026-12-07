@@ -126,17 +126,20 @@ class Puzzle07 {
         for (final Instr instruction : instructionsById.values().stream().flatMap(Set::stream).toList()) {
             switch (instruction) {
                 case IdAtPos idAtPos -> {
+                    // Equations: IDr = row, IDc = col
                     final PointVars point = pointVars(ctx, vars, idAtPos.getId());
                     solver.add(ctx.mkEq(point.row(), ctx.mkReal(idAtPos.getPos().row())));
                     solver.add(ctx.mkEq(point.col(), ctx.mkReal(idAtPos.getPos().col())));
                 }
                 case IdFromOtherId idFromOtherId -> {
+                    // Equations: ID1r = ID2r + drow, ID1c = ID2c + dcol
                     final PointVars point = pointVars(ctx, vars, idFromOtherId.getId());
                     final PointVars other = pointVars(ctx, vars, idFromOtherId.getOtherId());
                     solver.add(ctx.mkEq(point.row(), ctx.mkAdd(other.row(), ctx.mkReal(idFromOtherId.getDiff().row()))));
                     solver.add(ctx.mkEq(point.col(), ctx.mkAdd(other.col(), ctx.mkReal(idFromOtherId.getDiff().col()))));
                 }
                 case IdBetweenOtherIds idBetweenOtherIds -> {
+                    // Equations: ID0r * 2 = ID1r + ID2r, ID0c * 2 = ID1c + ID2c
                     final PointVars point = pointVars(ctx, vars, idBetweenOtherIds.getId());
                     final PointVars other1 = pointVars(ctx, vars, idBetweenOtherIds.getOtherId1());
                     final PointVars other2 = pointVars(ctx, vars, idBetweenOtherIds.getOtherId2());
