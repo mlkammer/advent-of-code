@@ -79,6 +79,10 @@ public class Matrix<T> {
         return findPositions((_, cell) -> filter.test(cell)).findFirst();
     }
 
+    public Stream<Position> findPositions(final Predicate<? super T> filter) {
+        return positions().stream().filter(pos -> filter.test(get(pos)));
+    }
+
     public Stream<Position> findPositions(final BiPredicate<Position, ? super T> filter) {
         return positions().stream().filter(pos -> filter.test(pos, get(pos)));
     }
