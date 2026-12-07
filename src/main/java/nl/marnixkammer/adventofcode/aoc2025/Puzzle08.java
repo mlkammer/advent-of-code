@@ -54,11 +54,11 @@ class Puzzle08 {
         return calcSizeProductOfThreeLargest(circuits);
     }
 
-    private void addToCircuit(final List<Circuit> circuits, final Map<Point3D, Circuit> circuitsByPoint, final Line3D line) {
+    private boolean addToCircuit(final List<Circuit> circuits, final Map<Point3D, Circuit> circuitsByPoint, final Line3D line) {
         final Circuit c1 = circuitsByPoint.get(line.a);
         final Circuit c2 = circuitsByPoint.get(line.b);
         if (c1 == c2) {
-            return;
+            return false;
         }
 
         final Circuit biggest = c1.points().size() >= c2.points().size() ? c1 : c2;
@@ -66,6 +66,7 @@ class Puzzle08 {
         biggest.points.addAll(smallest.points);
         smallest.points.forEach(point -> circuitsByPoint.put(point, biggest));
         circuits.remove(smallest);
+        return true;
     }
 
     private Stream<Line3D> getAllLines() {
@@ -101,9 +102,28 @@ class Puzzle08 {
         }
     }
 
-    private Object part2() {
-        // TODO
-        return 0L;
+    private long part2() {
+        final List<Circuit> circuits = new ArrayList<>();
+        final Map<Point3D, Circuit> circuitsByPoint = new HashMap<>();
+
+        allPoints.forEach(point -> {
+            final Circuit c = new Circuit(new HashSet<>(Set.of(point)));
+            circuits.add(c);
+            circuitsByPoint.put(point, c);
+        });
+
+        final List<Line3D> linesByDistance = getAllLines()
+                .sorted(comparing(Line3D::squaredDistance))
+                .toList();
+
+        for (Line3D line : linesByDistance) {
+            final boolean merged = addToCircuit(circuits, circuitsByPoint, line);
+            if (merged && circuits.size() == 1) {
+                return (long) line.a.x * line.b.x;
+            }
+        }
+
+        throw new IllegalStateException("Not all junction boxes could be connected");
     }
 
     private Point3D parseLine(final String line) {
