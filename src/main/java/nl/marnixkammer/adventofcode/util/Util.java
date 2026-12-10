@@ -112,8 +112,15 @@ public class Util {
         return readMatrix(resource, identity());
     }
 
+    public static Matrix<Character> readCharMatrixFromLines(final List<String> lines) {
+        return readMatrixFromLines(lines, identity());
+    }
+
     public static <T> Matrix<T> readMatrix(final String resource, final BiFunction<Position, Character, T> cellParser) {
-        final List<String> lines = readLines(resource);
+        return readMatrixFromLines(readLines(resource), cellParser);
+    }
+
+    public static <T> Matrix<T> readMatrixFromLines(final List<String> lines, final BiFunction<Position, Character, T> cellParser) {
         final List<List<T>> cells = new ArrayList<>();
         for (int row = 0; row < lines.size(); row++) {
             cells.add(readList(lines.get(row), row, cellParser));
@@ -122,7 +129,11 @@ public class Util {
     }
 
     public static <T> Matrix<T> readMatrix(final String resource, final Function<Character, T> cellParseFunction) {
-        return readMatrix(resource, (position, cell) -> cellParseFunction.apply(cell));
+        return readMatrix(resource, (_, cell) -> cellParseFunction.apply(cell));
+    }
+
+    public static <T> Matrix<T> readMatrixFromLines(final List<String> lines, final Function<Character, T> cellParseFunction) {
+        return readMatrixFromLines(lines, (_, cell) -> cellParseFunction.apply(cell));
     }
 
     public static Matrix<String> readMatrixSpaceSeparated(final String resource) {
