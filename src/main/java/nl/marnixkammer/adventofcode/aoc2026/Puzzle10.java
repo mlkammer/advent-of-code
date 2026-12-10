@@ -1,6 +1,7 @@
 package nl.marnixkammer.adventofcode.aoc2026;
 
 import lombok.extern.log4j.Log4j2;
+import nl.marnixkammer.adventofcode.algo.AStarSearch;
 import nl.marnixkammer.adventofcode.util.Direction;
 import nl.marnixkammer.adventofcode.util.Matrix;
 import nl.marnixkammer.adventofcode.util.Position;
@@ -9,7 +10,6 @@ import java.util.*;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-import static java.util.Comparator.comparingInt;
 import static nl.marnixkammer.adventofcode.util.Util.*;
 
 @Log4j2
@@ -69,42 +69,11 @@ class Puzzle10 {
                 .mapToObj(i -> calculateAllDistancesTo(region.get(i), destinations.get(i)))
                 .toList();
 
-        // Starting state: only the start positions, with only an optimistic heuristic distance estimation at this point
-        final PriorityQueue<State> unvisited = new PriorityQueue<>(comparingInt(State::cost));
-        final Map<List<Position>, Integer> distances = new HashMap<>();
-        unvisited.add(new State(starts, 0, heuristic(starts, destinationDistances)));
-        distances.put(starts, 0);
-
-        // Find shortest path using A* search
-        while (!unvisited.isEmpty()) {
-            final State state = unvisited.remove();
-            final List<Position> current = state.positions();
-            final int distance = distances.get(current);
-            if (distance != state.distance()) {
-                continue;
-            }
-
-            // If all current positions match the destinations, goal reached!
-            if (current.equals(destinations)) {
-                log.debug("Found broadcast path of length: {}", distance);
-                return distance;
-            }
-
-            // Generate neighbors
-            generateNextPositions(current, region).forEach(next -> {
-                if (next.equals(current)) {
-                    return;
-                }
-                // Update neighbor distance if it's better now
-                final int nextDistance = distance + 1;
-                if (nextDistance < distances.getOrDefault(next, Integer.MAX_VALUE)) {
-                    final int heuristic = heuristic(next, destinationDistances);
-                    distances.put(next, nextDistance);
-                    unvisited.add(new State(next, nextDistance, heuristic));
-                }
-            });
-        }
-        return -1;
+        // Initialize an A* search algorithm, specifying how to find neighbors and how to calculate heuristic function
+        final AStarSearch<List<Position>> search = new AStarSearch<>(
+                positions -> generateNextPositions(positions, region),
+                positions -> estimateRemainingDistance(positions, destinationDistances));
+        return search.findShortestDistance(starts, destinations);
     }
 
     private Map<Position, Integer> calculateAllDistancesTo(final Matrix<Character> map, final Position destination) {
@@ -136,13 +105,7 @@ class Puzzle10 {
         return distances;
     }
 
-    private record State(List<Position> positions, int distance, int heuristic) {
-        int cost() {
-            return distance + heuristic;
-        }
-    }
-
-    private int heuristic(final List<Position> positions, final List<Map<Position, Integer>> destinationDistances) {
+    private int estimateRemainingDistance(final List<Position> positions, final List<Map<Position, Integer>> destinationDistances) {
         int result = 0;
         for (int i = 0; i < positions.size(); i++) {
             final Integer distance = destinationDistances.get(i).get(positions.get(i));

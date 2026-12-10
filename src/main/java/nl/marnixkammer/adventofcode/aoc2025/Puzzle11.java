@@ -1,7 +1,6 @@
 package nl.marnixkammer.adventofcode.aoc2025;
 
 import lombok.extern.log4j.Log4j2;
-import nl.marnixkammer.adventofcode.algo.GraphUtil;
 
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -9,6 +8,7 @@ import java.util.Set;
 
 import static java.util.Collections.unmodifiableSet;
 import static java.util.stream.Collectors.toMap;
+import static nl.marnixkammer.adventofcode.algo.BfsSearch.findAllPathsBFS;
 import static nl.marnixkammer.adventofcode.algo.GraphUtil.countAllPathsInDAG;
 import static nl.marnixkammer.adventofcode.util.Util.readLinesStream;
 import static nl.marnixkammer.adventofcode.util.Util.splitToList;
@@ -39,7 +39,7 @@ class Puzzle11 {
     }
 
     private long part1() {
-        return GraphUtil.findAllPathsBFS(directedGraph, "you", "out").size();
+        return findAllPathsBFS(directedGraph, "you", "out").size();
     }
 
     private long part2() {
