@@ -1,6 +1,7 @@
 package nl.marnixkammer.adventofcode.aoc2026;
 
 import lombok.extern.log4j.Log4j2;
+import nl.marnixkammer.adventofcode.util.LongRange;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -46,29 +47,29 @@ class Puzzle11 {
 
     private long part2() {
         final long output = 2026;
-        SequencedCollection<Range> ranges = singletonList(Range.of(output, output));
+        SequencedCollection<LongRange> ranges = singletonList(LongRange.of(output, output));
         for (int i = input.size() - 1; i >= 0; i--) {
             final Instr instr = input.get(i);
             ranges = getAllowedInputRangesFor(instr, ranges);
             log.trace("After instr: {}, current number of ranges: {}", instr, ranges.size());
         }
-        return ranges.stream().mapToLong(Range::numValues).sum();
+        return ranges.stream().mapToLong(LongRange::numValues).sum();
     }
 
-    private SequencedCollection<Range> getAllowedInputRangesFor(final Instr instr, final SequencedCollection<Range> outputRanges) {
-        final SequencedCollection<Range> mergedRanges = new LinkedList<>();
+    private SequencedCollection<LongRange> getAllowedInputRangesFor(final Instr instr, final SequencedCollection<LongRange> outputRanges) {
+        final SequencedCollection<LongRange> mergedRanges = new LinkedList<>();
         outputRanges.stream().flatMap(outputRange -> instr.getAllowedInputRangesFor(outputRange).stream())
                 .sorted().distinct()
                 .forEach(range -> addAndMergeRange(range, mergedRanges));
         return mergedRanges;
     }
 
-    private static void addAndMergeRange(final Range range, final SequencedCollection<Range> mergedRanges) {
+    private static void addAndMergeRange(final LongRange range, final SequencedCollection<LongRange> mergedRanges) {
         if (mergedRanges.isEmpty()) {
             mergedRanges.add(range);
             return;
         }
-        final Range lastRange = mergedRanges.getLast();
+        final LongRange lastRange = mergedRanges.getLast();
         if (lastRange.overlapsWith(range)) {
             mergedRanges.removeLast();
             mergedRanges.add(lastRange.merge(range));
@@ -79,7 +80,7 @@ class Puzzle11 {
 
     private sealed interface Instr permits Addition, Subtraction {
 
-        Set<Range> getAllowedInputRangesFor(final Range outputRange);
+        Set<LongRange> getAllowedInputRangesFor(final LongRange outputRange);
 
         default long map(final long input) {
             final Condition condition = condition();
@@ -107,10 +108,10 @@ class Puzzle11 {
 
     private record Addition(long increment, Condition condition) implements Instr {
         @Override
-        public Set<Range> getAllowedInputRangesFor(final Range outputRange) {
-            final long bound1 = outputRange.min - increment;
-            final long bound2 = outputRange.max - increment;
-            final Range inputRange = Range.of(bound1, bound2);
+        public Set<LongRange> getAllowedInputRangesFor(final LongRange outputRange) {
+            final long bound1 = outputRange.min() - increment;
+            final long bound2 = outputRange.max() - increment;
+            final LongRange inputRange = LongRange.of(bound1, bound2);
             return condition != null ? condition.merge(inputRange, outputRange) : singleton(inputRange);
         }
 
@@ -127,10 +128,10 @@ class Puzzle11 {
 
     private record Subtraction(long startValue, Condition condition) implements Instr {
         @Override
-        public Set<Range> getAllowedInputRangesFor(final Range outputRange) {
-            final long bound1 = startValue - outputRange.max;
-            final long bound2 = startValue - outputRange.min;
-            final Range inputRange = Range.of(bound1, bound2);
+        public Set<LongRange> getAllowedInputRangesFor(final LongRange outputRange) {
+            final long bound1 = startValue - outputRange.max();
+            final long bound2 = startValue - outputRange.min();
+            final LongRange inputRange = LongRange.of(bound1, bound2);
             return condition != null ? condition.merge(inputRange, outputRange) : singleton(inputRange);
         }
 
@@ -147,9 +148,9 @@ class Puzzle11 {
 
     private record Condition(CondOperator operator, long value) {
 
-        Set<Range> merge(final Range inputRange, final Range outputRange) {
-            final Range in = constrainInput(inputRange);
-            final Range out = constrainOutput(outputRange);
+        Set<LongRange> merge(final LongRange inputRange, final LongRange outputRange) {
+            final LongRange in = constrainInput(inputRange);
+            final LongRange out = constrainOutput(outputRange);
             if (in == null && out == null) {
                 return emptySet();
             }
@@ -162,7 +163,7 @@ class Puzzle11 {
             return Set.of(in, out);
         }
 
-        private Range constrainInput(final Range range) {
+        private LongRange constrainInput(final LongRange range) {
             if (operator == CondOperator.LT) {
                 if (range.max() < value) {
                     return range;
@@ -170,7 +171,7 @@ class Puzzle11 {
                 if (range.min() >= value) {
                     return null;
                 }
-                return Range.of(range.min(), value - 1);
+                return LongRange.of(range.min(), value - 1);
             } else {
                 if (range.min() > value) {
                     return range;
@@ -178,11 +179,11 @@ class Puzzle11 {
                 if (range.max() <= value) {
                     return null;
                 }
-                return Range.of(value + 1, range.max());
+                return LongRange.of(value + 1, range.max());
             }
         }
 
-        private Range constrainOutput(final Range range) {
+        private LongRange constrainOutput(final LongRange range) {
             if (operator == CondOperator.LT) {
                 if (range.max() < value) {
                     return null;
@@ -190,7 +191,7 @@ class Puzzle11 {
                 if (range.min() >= value) {
                     return range;
                 }
-                return Range.of(value, range.max());
+                return LongRange.of(value, range.max());
             } else {
                 if (range.min() > value) {
                     return null;
@@ -198,7 +199,7 @@ class Puzzle11 {
                 if (range.max() <= value) {
                     return range;
                 }
-                return Range.of(range.min(), value);
+                return LongRange.of(range.min(), value);
             }
         }
 
@@ -239,58 +240,6 @@ class Puzzle11 {
                 case GT -> ">";
                 case LT -> "<";
             };
-        }
-    }
-
-    private record Range(long min, long max) implements Comparable<Range> {
-
-        private Range {
-            if (min > max) {
-                throw new IllegalArgumentException("invalid range: " + min + ".." + max);
-            }
-        }
-
-        static Range of(final long bound1, final long bound2) {
-            return bound1 < bound2 ? new Range(bound1, bound2) : new Range(bound2, bound1);
-        }
-
-        Range merge(final Range other) {
-            if (!overlapsWith(other)) {
-                throw new IllegalArgumentException("Cannot merge ranges " + this + " and " + other + ", they don't overlap");
-            }
-            long newMin = Math.min(min, other.min);
-            if (newMin == Long.MIN_VALUE) {
-                newMin = Math.max(min, other.min);
-            }
-            long newMax = Math.max(max, other.max);
-            if (newMax == Long.MAX_VALUE) {
-                newMax = Math.min(max, other.max);
-            }
-            return new Range(newMin, newMax);
-        }
-
-        boolean overlapsWith(final Range other) {
-            final Range r1 = compareTo(other) < 0 ? this : other;
-            final Range r2 = (r1 == this) ? other : this;
-            return r1.min <= r2.max && r1.max + 1 >= r2.min;
-        }
-
-        long numValues() {
-            return max - min + 1;
-        }
-
-        @Override
-        public String toString() {
-            return min == max ? min + "" : min + ".." + max;
-        }
-
-        @Override
-        public int compareTo(final Range other) {
-            if (min != other.min) {
-                return Long.compare(min, other.min);
-            } else {
-                return Long.compare(max, other.max);
-            }
         }
     }
 }

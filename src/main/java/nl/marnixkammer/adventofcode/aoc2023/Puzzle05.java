@@ -1,12 +1,12 @@
 package nl.marnixkammer.adventofcode.aoc2023;
 
 import lombok.extern.log4j.Log4j2;
+import nl.marnixkammer.adventofcode.util.LongRange;
 
-import java.util.List;
-import java.util.OptionalLong;
-import java.util.stream.LongStream;
+import java.util.*;
 
 import static java.util.stream.Collectors.joining;
+import static nl.marnixkammer.adventofcode.util.LongRange.mergeOverlappingRanges;
 import static nl.marnixkammer.adventofcode.util.Util.*;
 
 @Log4j2
@@ -29,7 +29,7 @@ class Puzzle05 {
 
     private void run() {
         input = readParagraphs("aoc2023/puzzle05_input.txt");
-        log.debug("input (size {}): {}", input.size(), input);
+        log.debug("input (size {})", input.size());
         seeds = splitToStream(input.getFirst().substring("seeds: ".length())).map(Long::parseLong).toList();
         seedToSoilMap = RangeMaps.parse("seed-to-soil map:", input.get(1));
         soilToFertilizerMap = RangeMaps.parse("soil-to-fertilizer map:", input.get(2));
@@ -39,7 +39,7 @@ class Puzzle05 {
         temperatureToHumidityMap = RangeMaps.parse("temperature-to-humidity map:", input.get(6));
         humidityToLocationMap = RangeMaps.parse("humidity-to-location map:", input.get(7));
         allMaps = List.of(seedToSoilMap, soilToFertilizerMap, fertilizerToWaterMap, waterToLightMap, lightToTemperatureMap, temperatureToHumidityMap, humidityToLocationMap);
-        log.debug("seeds (size {}): {}, allMaps size: {}", seeds.size(), seeds, allMaps.size());
+        log.debug("maps size: {}, seeds (size {}): {}", allMaps.size(), seeds.size(), seeds);
         final long start = System.currentTimeMillis();
 
         final var result1 = part1();
@@ -65,14 +65,20 @@ class Puzzle05 {
             if (lowest < overallLowest) {
                 overallLowest = lowest;
             }
-            log.debug("seed: {}, numValues: {}, lowest: {}, overallLowest: {}", seed, numValues, lowest, overallLowest);
+            log.trace("Input seed: {}, numValues: {}, lowest: {}, overall lowest so far: {}", seed, numValues, lowest, overallLowest);
         }
         return overallLowest;
     }
 
     private long findLowestResult(final long seed, final long numValues) {
-        // TODO
-        return 0L;
+        final LongRange initialRange = LongRange.of(seed, seed + numValues - 1);
+        log.trace("Finding lowest result for seed: {}, numValues: {}, range: {}", seed, numValues, initialRange);
+        SequencedCollection<LongRange> ranges = new LinkedHashSet<>();
+        ranges.add(initialRange);
+        for (final RangeMaps map : allMaps) {
+            ranges = map.mapRanges(ranges);
+        }
+        return ranges.getFirst().min();
     }
 
     private long mapSeed(final long seed) {
@@ -86,7 +92,7 @@ class Puzzle05 {
     private record RangeMaps(String title, List<RangeMap> maps) {
         static RangeMaps parse(final String title, final String paragraph) {
             final String remaining = paragraph.substring(title.length()).trim();
-            return new RangeMaps(title, splitToLines(remaining).map(RangeMap::parse).toList());
+            return new RangeMaps(title, splitToLines(remaining).map(RangeMap::parse).sorted().toList());
         }
 
         public long map(final long input) {
@@ -96,13 +102,41 @@ class Puzzle05 {
                     .orElse(input);
         }
 
+        public SequencedCollection<LongRange> mapRanges(final SequencedCollection<LongRange> initialRanges) {
+            final Collection<LongRange> ranges = new LinkedList<>();
+            for (final LongRange range : initialRanges) {
+                ranges.addAll(mapRange(range));
+            }
+            return mergeOverlappingRanges(ranges);
+        }
+
+        private SequencedCollection<LongRange> mapRange(final LongRange range) {
+            LongRange remainingRange = range;
+            final SequencedCollection<LongRange> outputRanges = new LinkedList<>();
+            for (final RangeMap map : maps) {
+                final LongRange mapped = map.mapRange(remainingRange);
+                if (mapped != null) {
+                    outputRanges.add(mapped);
+                }
+                remainingRange = map.getUnmappedRange(remainingRange);
+                if (remainingRange == null) {
+                    break;
+                }
+            }
+            if (remainingRange != null) {
+                outputRanges.add(remainingRange);
+            }
+            log.trace("Returning output ranges for input range {}: {}", range, outputRanges);
+            return outputRanges;
+        }
+
         @Override
         public String toString() {
             return title + "\n" + maps.stream().map(RangeMap::toString).collect(joining("\n"));
         }
     }
 
-    private record RangeMap(long destinationRangeStart, long sourceRangeStart, long rangeLength) {
+    private record RangeMap(long destinationRangeStart, long sourceRangeStart, long rangeLength) implements Comparable<RangeMap> {
 
         static RangeMap parse(final String line) {
             final String[] parts = line.split(" ");
@@ -112,23 +146,61 @@ class Puzzle05 {
             return new RangeMap(destinationRangeStart, sourceRangeStart, rangeLength);
         }
 
-        public LongStream mapRange(final long start, final long numValues) {
-            // TODO divide into two ranges probably? Then do a similar thing on a higher level
-            return null;
+        public LongRange getUnmappedRange(final LongRange range) {
+            // Fully outside the mapping range, so everything is unmapped
+            if (range.max() < sourceRangeStart || range.min() >= sourceRangeStart + rangeLength) {
+                return range;
+            }
+            // Fully inside the mapping range, so nothing is unmapped
+            if (range.min() >= sourceRangeStart && range.max() < sourceRangeStart + rangeLength) {
+                return null;
+            }
+            // Partially left of the mapping range, so return only the (left) unmapped range
+            if (range.min() < sourceRangeStart) {
+                return LongRange.of(range.min(), sourceRangeStart - 1);
+            }
+            // Partially right of the mapping range, so return only the (right) unmapped range
+            return LongRange.of(sourceRangeStart + rangeLength, range.max());
+        }
+
+        public LongRange mapRange(final LongRange range) {
+            // Fully outside the mapping range, so cannot map anything
+            if (range.max() < sourceRangeStart || range.min() >= sourceRangeStart + rangeLength) {
+                return null;
+            }
+            // Fully inside the mapping range, so have to map both bounds
+            if (range.min() >= sourceRangeStart && range.max() < sourceRangeStart + rangeLength) {
+                return LongRange.of(mapValue(range.min()), mapValue(range.max()));
+            }
+            // Partially left of the mapping range, so return only the (right) mapped range
+            if (range.min() < sourceRangeStart) {
+                return LongRange.of(destinationRangeStart, mapValue(range.max()));
+            }
+            // Partially right of the mapping range, so return only the (left) mapped range
+            return LongRange.of(mapValue(range.min()), destinationRangeStart + rangeLength - 1);
         }
 
         public OptionalLong map(final long input) {
             if (input >= sourceRangeStart && input < sourceRangeStart + rangeLength) {
-                final long offset = input - sourceRangeStart;
-                return OptionalLong.of(destinationRangeStart + offset);
+                return OptionalLong.of(mapValue(input));
             } else {
                 return OptionalLong.empty();
             }
         }
 
+        private long mapValue(long input) {
+            final long offset = input - sourceRangeStart;
+            return destinationRangeStart + offset;
+        }
+
         @Override
         public String toString() {
             return destinationRangeStart + " " + sourceRangeStart + " " + rangeLength;
+        }
+
+        @Override
+        public int compareTo(final RangeMap other) {
+            return Long.compare(sourceRangeStart, other.sourceRangeStart);
         }
     }
 }
