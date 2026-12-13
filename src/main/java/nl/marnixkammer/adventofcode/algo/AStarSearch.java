@@ -6,11 +6,12 @@ import lombok.extern.log4j.Log4j2;
 
 import java.util.*;
 import java.util.function.Function;
-import java.util.function.ToIntBiFunction;
-import java.util.function.ToIntFunction;
+import java.util.function.Supplier;
+import java.util.function.ToLongBiFunction;
+import java.util.function.ToLongFunction;
 import java.util.stream.Stream;
 
-import static java.util.Comparator.comparingInt;
+import static java.util.Comparator.comparingLong;
 import static nl.marnixkammer.adventofcode.algo.GraphUtil.buildPath;
 
 @Value
@@ -19,53 +20,54 @@ import static nl.marnixkammer.adventofcode.algo.GraphUtil.buildPath;
 public class AStarSearch<V> {
 
     Function<V, Stream<V>> getNeighborsFunction;
-    ToIntBiFunction<V, V> distanceFunction;
-    ToIntFunction<V> heuristicFunction;
+    ToLongBiFunction<V, V> distanceFunction;
+    ToLongFunction<V> heuristicFunction;
 
     /**
      * Special case where no heuristic function is used (always 0), therefore prioritizing only by known distance so
      * far. This is effectively Dijkstra's shortest path algorithm.
      */
-    AStarSearch(final Function<V, Stream<V>> getNeighborsFunction, final ToIntBiFunction<V, V> distanceFunction) {
+    AStarSearch(final Function<V, Stream<V>> getNeighborsFunction, final ToLongBiFunction<V, V> distanceFunction) {
         this(getNeighborsFunction, distanceFunction, _ -> 0);
     }
 
-    public AStarSearch(final Function<V, Stream<V>> getNeighborsFunction, final ToIntFunction<V> heuristicFunction) {
+    public AStarSearch(final Function<V, Stream<V>> getNeighborsFunction, final ToLongFunction<V> heuristicFunction) {
         this(getNeighborsFunction, (_, _) -> 1, heuristicFunction);
     }
 
-    public static <T> AStarSearch.ResultPath<T> findShortestPathDijkstra(final Map<T, Set<T>> graph, final T start, final T destination,
-                                                                         final ToIntBiFunction<T, T> distanceFunction) {
-        final AStarSearch<T> search = new AStarSearch<T>(node -> graph.get(node).stream(), distanceFunction);
+    public static <T> Optional<ResultPathInfo<T>> findShortestPathDijkstra(final Map<T, Set<T>> graph, final T start, final T destination, final ToLongBiFunction<T, T> distanceFunction) {
+        final Function<T, Stream<T>> getNeighborsFunction = node -> graph.containsKey(node) ? graph.get(node).stream() : Stream.empty();
+        final AStarSearch<T> search = new AStarSearch<>(getNeighborsFunction, distanceFunction);
         return search.findShortestPath(start, destination);
     }
 
-    public int findShortestDistance(final V start, final V destination) {
-        return findShortestPath(start, destination).distance();
+    public OptionalLong findShortestDistance(final V start, final V destination) {
+        final Optional<ResultPathInfo<V>> path = findShortestPath(start, destination);
+        return path.map(vResultPathInfo -> OptionalLong.of(vResultPathInfo.getDistance()))
+                .orElseGet(OptionalLong::empty);
     }
 
-    public ResultPath<V> findShortestPath(final V start, final V destination) {
+    public Optional<ResultPathInfo<V>> findShortestPath(final V start, final V destination) {
         // Starting state: only the start value, with distance 0 and optimistic remaining distance estimation
-        final PriorityQueue<State<V>> unvisited = new PriorityQueue<>(comparingInt(State::cost));
-        final Map<V, Integer> distances = new HashMap<>();
-        unvisited.add(new State<>(start, 0, heuristicFunction.applyAsInt(start)));
-        distances.put(start, 0);
+        final PriorityQueue<State<V>> unvisited = new PriorityQueue<>(comparingLong(State::cost));
+        final Map<V, Long> distances = new HashMap<>();
+        unvisited.add(new State<>(start, 0L, heuristicFunction.applyAsLong(start)));
+        distances.put(start, 0L);
         final Map<V, V> predecessors = new HashMap<>();
 
         // Find shortest path using A* search
         while (!unvisited.isEmpty()) {
             final State<V> state = unvisited.remove();
             final V current = state.value();
-            final int distance = distances.get(current);
+            final long distance = distances.get(current);
             if (distance != state.distance()) {
                 continue;
             }
 
             // If current matches the destination, goal reached!
             if (current.equals(destination)) {
-                final List<V> shortestPath = buildPath(start, destination, predecessors);
-                log.trace("Found path of length {}: {}", distance, shortestPath);
-                return new ResultPath<>(distance, shortestPath);
+                log.trace("Found shortest path length : {}", distance);
+                return Optional.of(new ResultPathInfo<>(distance, () -> buildPath(start, destination, predecessors)));
             }
 
             // Generate neighbors
@@ -74,23 +76,26 @@ public class AStarSearch<V> {
                     return;
                 }
                 // Update neighbor distance if it's better now, and then add the neighbor to the unvisited list
-                final int nextDistance = distance + distanceFunction.applyAsInt(current, next);
-                if (nextDistance < distances.getOrDefault(next, Integer.MAX_VALUE)) {
-                    final int heuristicValue = heuristicFunction.applyAsInt(next);
+                final long nextDistance = distance + distanceFunction.applyAsLong(current, next);
+                if (nextDistance < distances.getOrDefault(next, Long.MAX_VALUE)) {
+                    final long heuristicValue = heuristicFunction.applyAsLong(next);
                     distances.put(next, nextDistance);
                     unvisited.add(new State<>(next, nextDistance, heuristicValue));
                     predecessors.put(next, current);
                 }
             });
         }
-        throw new IllegalStateException("No path found");
+        return Optional.empty();
     }
 
-    public record ResultPath<V>(int distance, List<V> path) {
+    @Value
+    public static class ResultPathInfo<V> {
+        long distance;
+        Supplier<List<V>> path;
     }
 
-    private record State<V>(V value, int distance, int heuristic) {
-        int cost() {
+    private record State<V>(V value, long distance, long heuristic) {
+        long cost() {
             return distance + heuristic;
         }
     }

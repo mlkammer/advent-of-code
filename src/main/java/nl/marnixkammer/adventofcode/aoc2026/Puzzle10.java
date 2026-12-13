@@ -2,6 +2,7 @@ package nl.marnixkammer.adventofcode.aoc2026;
 
 import lombok.extern.log4j.Log4j2;
 import nl.marnixkammer.adventofcode.algo.AStarSearch;
+import nl.marnixkammer.adventofcode.algo.BfsSearch;
 import nl.marnixkammer.adventofcode.util.Direction;
 import nl.marnixkammer.adventofcode.util.Matrix;
 import nl.marnixkammer.adventofcode.util.Position;
@@ -55,7 +56,7 @@ class Puzzle10 {
     private int calculateNumNeededMoves(final Matrix<Character> map) {
         final Position start = map.findPosition(cell -> cell == '@').orElseThrow();
         final Position destination = map.findPosition(cell -> cell == 'S').orElseThrow();
-        final int distance = calculateAllDistancesTo(map, destination).get(start);
+        final int distance = BfsSearch.calculateAllDistancesTo(map, destination).get(start);
         log.trace("distance from precomputed BFS: {}", distance);
         return distance;
     }
@@ -66,43 +67,14 @@ class Puzzle10 {
 
         // Precompute distance matrix per map using BFS
         final List<Map<Position, Integer>> destinationDistances = IntStream.range(0, region.size())
-                .mapToObj(i -> calculateAllDistancesTo(region.get(i), destinations.get(i)))
+                .mapToObj(i -> BfsSearch.calculateAllDistancesTo(region.get(i), destinations.get(i)))
                 .toList();
 
         // Initialize an A* search algorithm, specifying how to find neighbors and how to calculate heuristic function
         final AStarSearch<List<Position>> search = new AStarSearch<>(
                 positions -> generateNextPositions(positions, region),
                 positions -> estimateRemainingDistance(positions, destinationDistances));
-        return search.findShortestDistance(starts, destinations);
-    }
-
-    private Map<Position, Integer> calculateAllDistancesTo(final Matrix<Character> map, final Position destination) {
-        // Initial distances to all non-walls: max value, except the destination position (which has distance 0)
-        final Map<Position, Integer> distances = new HashMap<>();
-        map.findPositions(cell -> cell != '#').forEach(pos -> distances.put(pos, Integer.MAX_VALUE));
-        distances.put(destination, 0);
-
-        // Using BFS to visit everything, starting at the destination and updating distances as we go
-        final SequencedSet<Position> unvisited = new LinkedHashSet<>();
-        final Set<Position> visited = new HashSet<>();
-        unvisited.add(destination);
-        while (!unvisited.isEmpty()) {
-            final Position current = unvisited.removeFirst();
-            final int currentDistance = distances.get(current);
-            for (final Direction direction : Direction.values()) {
-                final Position next = current.move(direction);
-                if (visited.contains(next)) {
-                    continue;
-                }
-                final int nextDistance = currentDistance + 1;
-                if (map.exists(next) && map.get(next) != '#') {
-                    distances.computeIfPresent(next, (_, dist) -> Math.min(dist, nextDistance));
-                    unvisited.add(next);
-                }
-            }
-            visited.add(current);
-        }
-        return distances;
+        return search.findShortestDistance(starts, destinations).orElseThrow();
     }
 
     private int estimateRemainingDistance(final List<Position> positions, final List<Map<Position, Integer>> destinationDistances) {
