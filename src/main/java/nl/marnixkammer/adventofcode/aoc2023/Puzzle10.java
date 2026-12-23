@@ -43,7 +43,7 @@ class Puzzle10 {
         log.info("Took {} ms.", (end - start));
     }
 
-    private Object part1() {
+    private int part1() {
         final Position start = grid.findPosition(c -> c == 'S').orElseThrow();
         final Matrix<Character> usedGrid = new Matrix<>(grid.getNumRows(), grid.getNumCols(), ' ');
         usedGrid.set(start, grid.get(start));
@@ -73,7 +73,7 @@ class Puzzle10 {
         return distance;
     }
 
-    private Object part2() {
+    private long part2() {
         log.trace("used grid with loop:\n{}", grid);
 
         // First, convert the old start position 'S' to a regular connecting piece of pipe, so that it won't break the loop
