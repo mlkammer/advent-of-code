@@ -175,7 +175,7 @@ class Puzzle12 {
     private record Room(char id, Matrix<Character> recursiveMap, Matrix<Character> mundaneMap) {
 
         static Room parse(final String linesStr) {
-            final List<String> lines = splitToLines(linesStr).toList();
+            final List<String> lines = splitToLinesStream(linesStr).toList();
             final String idLine = lines.getFirst();
             final char id = idLine.charAt(6);
             final int mapHeight = (lines.size() - 1) / 2;

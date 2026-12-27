@@ -112,7 +112,7 @@ class Puzzle10 {
     }
 
     private List<Matrix<Character>> parseParagraph(final String paragraph) {
-        final List<String> lines = splitToLines(paragraph).toList();
+        final List<String> lines = splitToLinesStream(paragraph).toList();
         final String robotLine = lines.get(1);
         final int[] robotPositions = IntStream.range(0, robotLine.length()).filter(i -> robotLine.charAt(i) == '@').toArray();
 

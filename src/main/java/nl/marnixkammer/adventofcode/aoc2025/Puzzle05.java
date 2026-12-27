@@ -8,7 +8,7 @@ import java.util.List;
 import static java.lang.Long.parseLong;
 import static java.lang.Math.max;
 import static nl.marnixkammer.adventofcode.util.Util.readParagraphsStream;
-import static nl.marnixkammer.adventofcode.util.Util.splitToLines;
+import static nl.marnixkammer.adventofcode.util.Util.splitToLinesStream;
 
 @Log4j2
 class Puzzle05 {
@@ -22,8 +22,8 @@ class Puzzle05 {
 
     private void run() {
         final List<String> paragraphs = readParagraphsStream("aoc2025/puzzle05_input.txt").toList();
-        ranges = splitToLines(paragraphs.getFirst()).map(Range::parse).sorted().toList();
-        ingredients = splitToLines(paragraphs.get(1)).map(Long::parseLong).toList();
+        ranges = splitToLinesStream(paragraphs.getFirst()).map(Range::parse).sorted().toList();
+        ingredients = splitToLinesStream(paragraphs.get(1)).map(Long::parseLong).toList();
         log.debug("ranges (size {}): {}", ranges.size(), ranges);
         log.debug("ingredients (size {}): {}", ingredients.size(), ingredients);
         final long start = System.currentTimeMillis();

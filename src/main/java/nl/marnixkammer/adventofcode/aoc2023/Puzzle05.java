@@ -92,7 +92,7 @@ class Puzzle05 {
     private record RangeMaps(String title, List<RangeMap> maps) {
         static RangeMaps parse(final String title, final String paragraph) {
             final String remaining = paragraph.substring(title.length()).trim();
-            return new RangeMaps(title, splitToLines(remaining).map(RangeMap::parse).sorted().toList());
+            return new RangeMaps(title, splitToLinesStream(remaining).map(RangeMap::parse).sorted().toList());
         }
 
         public long map(final long input) {

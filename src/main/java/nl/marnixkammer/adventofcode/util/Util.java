@@ -59,7 +59,11 @@ public class Util {
         return splitToStream(string, delimiterRegex).toList();
     }
 
-    public static Stream<String> splitToLines(final String multiline) {
+    public static List<String> splitToLines(final String multiline) {
+        return splitToLinesStream(multiline).toList();
+    }
+
+    public static Stream<String> splitToLinesStream(final String multiline) {
         return splitToStream(multiline, "\r?\n");
     }
 

@@ -154,8 +154,19 @@ public class Matrix<T> {
         cells.addAll(newCells);
     }
 
+    public Matrix<T> invert() {
+        final Matrix<T> copy = new Matrix<>(numCols, numRows, null);
+        for (int r = 0; r < numRows; r++) {
+            final List<T> row = cells.get(r);
+            for (int c = 0; c < row.size(); c++) {
+                copy.set(new Position(c, r), row.get(c));
+            }
+        }
+        return copy;
+    }
+
     public Matrix<T> copy() {
-        Matrix<T> copy = new Matrix<>(numRows, numCols, null);
+        final Matrix<T> copy = new Matrix<>(numRows, numCols, null);
         for (int r = 0; r < numRows; r++) {
             final List<T> row = cells.get(r);
             for (int c = 0; c < row.size(); c++) {
