@@ -37,11 +37,11 @@ class Puzzle15 {
         log.info("Took {} ms.", (end - start));
     }
 
-    private long part1() {
-        return input.stream().mapToLong(this::hash).sum();
+    private int part1() {
+        return input.stream().mapToInt(this::hash).sum();
     }
 
-    private Object part2() {
+    private int part2() {
         // Memoize box numbers by label for easier reuse later
         final Map<String, Integer> boxNrsByLabel = input.stream().map(this::label).distinct()
                 .collect(toMap(identity(), this::hash));
@@ -62,7 +62,7 @@ class Puzzle15 {
         }
 
         // Sum up the focusing power of all boxes
-        return boxes.stream().mapToLong(Box::calculateFocusingPower).sum();
+        return boxes.stream().mapToInt(Box::calculateFocusingPower).sum();
     }
 
     private String label(final String step) {
@@ -90,7 +90,7 @@ class Puzzle15 {
             lenses.put(label, hash);
         }
 
-        long calculateFocusingPower() {
+        int calculateFocusingPower() {
             final int boxNr = index + 1;
             int focusingPower = 0;
             int slotNr = 1;
