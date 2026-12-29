@@ -6,12 +6,9 @@ import nl.marnixkammer.adventofcode.util.Matrix;
 import nl.marnixkammer.adventofcode.util.Position;
 
 import java.util.*;
-import java.util.stream.Stream;
 
 import static java.lang.Integer.parseInt;
-import static java.util.Collections.emptySet;
 import static java.util.Collections.unmodifiableMap;
-import static java.util.stream.Collectors.toSet;
 import static nl.marnixkammer.adventofcode.algo.AStarSearch.findShortestPathAStar;
 import static nl.marnixkammer.adventofcode.util.Direction.*;
 import static nl.marnixkammer.adventofcode.util.Util.readMatrix;
@@ -53,10 +50,9 @@ class Puzzle17 {
     }
 
     private long calculateMinimumHeatLoss(int minimumStraight, int maximumStraight) {
-        // First, turn the grid into a graph, where each vertex is a grid position with an incoming direction and edges
-        // are determined from the allowed movement rules, with start (top left) and destination (bottom right) dummies.
-        final PosWithIncomingDir startTopLeft = new PosWithIncomingDir(new Position(0, 0), DOWN);
-        final PosWithIncomingDir destinationBottomRight = new PosWithIncomingDir(new Position(grid.getNumRows(), grid.getNumCols() - 1), DOWN);
+        // Each graph vertex tracks the current position, travel direction, and number of consecutive steps.
+        final PosWithIncomingDir startTopLeft = new PosWithIncomingDir(new Position(0, 0), DOWN, 0);
+        final PosWithIncomingDir destinationBottomRight = new PosWithIncomingDir(new Position(grid.getNumRows(), grid.getNumCols() - 1), DOWN, 0);
         final Map<PosWithIncomingDir, Set<PosWithIncomingDir>> graph = buildGraph(startTopLeft, destinationBottomRight, minimumStraight, maximumStraight);
 
         // Now find the shortest path cost between the start (top left) and destination (bottom right)
@@ -67,97 +63,60 @@ class Puzzle17 {
 
     private Map<PosWithIncomingDir, Set<PosWithIncomingDir>> buildGraph(final PosWithIncomingDir startTopLeft, final PosWithIncomingDir destination, final int minimumStraight, final int maximumStraight) {
         final Map<PosWithIncomingDir, Set<PosWithIncomingDir>> graph = new HashMap<>();
+        final Position bottomRight = new Position(grid.getNumRows() - 1, grid.getNumCols() - 1);
 
-        // For each position in the grid, there are 4 incoming directions, and those position + incoming direction pairs become our vertices.
-        final Set<PosWithIncomingDir> vertices = grid.positions().stream().flatMap(pos ->
-                Stream.of(Direction.values()).map(dir -> new PosWithIncomingDir(pos, dir)))
-                .filter(v -> !isIncomingFromEdge(v))
-                .collect(toSet());
+        graph.put(startTopLeft, new HashSet<>());
+        graph.put(destination, new HashSet<>());
 
-        // For each vertex, add outgoing edges to the graph (if there are any).
-        vertices.forEach(v -> {
-            final Set<PosWithIncomingDir> connected = calculateConnectingVertices(v, minimumStraight, maximumStraight);
-            if (!connected.isEmpty()) {
-                graph.put(v, connected);
+        // The first move enters a cell and starts a straight run of length one.
+        for (final Direction direction : Direction.values()) {
+            final Position next = startTopLeft.pos().move(direction);
+            if (grid.exists(next)) {
+                graph.get(startTopLeft).add(new PosWithIncomingDir(next, direction, 1));
+            }
+        }
+
+        grid.positions().forEach(position -> {
+            for (final Direction direction : Direction.values()) {
+                for (int straight = 1; straight <= maximumStraight; straight++) {
+                    final PosWithIncomingDir from = new PosWithIncomingDir(position, direction, straight);
+                    final Set<PosWithIncomingDir> connected = new HashSet<>();
+
+                    // Continuing preserves direction and increments the current run length.
+                    if (straight < maximumStraight) {
+                        addIfInGrid(connected, position.move(direction), direction, straight + 1);
+                    }
+
+                    // Turns are only legal after the minimum run; the turn enters the next cell.
+                    if (straight >= minimumStraight) {
+                        addIfInGrid(connected, position.move(direction.turnLeft()), direction.turnLeft(), 1);
+                        addIfInGrid(connected, position.move(direction.turnRight()), direction.turnRight(), 1);
+                    }
+
+                    // Stopping is also disallowed until the final straight run meets the minimum.
+                    if (position.equals(bottomRight) && straight >= minimumStraight) {
+                        connected.add(destination);
+                    }
+                    graph.put(from, connected);
+                }
             }
         });
 
-        // For the start and destination, add edges for the two connecting cells.
-        graph.put(startTopLeft, Set.of(new PosWithIncomingDir(startTopLeft.pos().move(RIGHT), RIGHT),
-                new PosWithIncomingDir(startTopLeft.pos().move(DOWN), DOWN)));
-        graph.get(new PosWithIncomingDir(destination.pos().move(UP), DOWN)).add(destination);
-        graph.get(new PosWithIncomingDir(destination.pos().move(UP), RIGHT)).add(destination);
         return unmodifiableMap(graph);
     }
 
-    private boolean isIncomingFromEdge(final PosWithIncomingDir posWithIncomingDir) {
-        final Position pos = posWithIncomingDir.pos();
-        final Direction incomingDir = posWithIncomingDir.incomingDir();
-        if (!grid.isOnEdge(pos)) {
-            return false;
+    private void addIfInGrid(final Set<PosWithIncomingDir> connected, final Position position, final Direction direction, final int straight) {
+        if (grid.exists(position)) {
+            connected.add(new PosWithIncomingDir(position, direction, straight));
         }
-        return (pos.row() == 0 && incomingDir == DOWN)
-                || (pos.col() == 0 && incomingDir == RIGHT)
-                || (pos.row() == grid.getNumRows() - 1 && incomingDir == UP)
-                || (pos.col() == grid.getNumCols() - 1 && incomingDir == LEFT);
-    }
-
-    private Set<PosWithIncomingDir> calculateConnectingVertices(final PosWithIncomingDir posWithIncomingDir, final int minimumStraight, final int maximumStraight) {
-        final Position pos = posWithIncomingDir.pos();
-        final Direction dir = posWithIncomingDir.incomingDir();
-
-        // Calculate the variable number of possible straight cells to move into (before finally turning left or right after them).
-        final List<Position> forwards = new ArrayList<>();
-        Position forward = pos;
-        for (int i = 0; i < maximumStraight; i++) {
-            if (!grid.exists(forward)) {
-                break;
-            }
-            if (i >= minimumStraight) {
-                forwards.add(forward);
-            }
-            forward = forward.move(dir);
-        }
-        if (forwards.isEmpty()) {
-            return emptySet();
-        }
-
-        final Direction left = dir.turnLeft();
-        final Direction right = dir.turnRight();
-
-        // For all variable number of cells straight forward, add left and right exits to next cells.
-        final Stream<PosWithIncomingDir> targets = Stream.concat(
-                forwards.stream().map(straight -> new PosWithIncomingDir(straight.move(left), left)),
-                forwards.stream().map(straight -> new PosWithIncomingDir(straight.move(right), right))
-        );
-        return targets
-                .filter(v -> grid.exists(v.pos()))
-                .collect(toSet());
     }
 
     private int cost(final PosWithIncomingDir from, final PosWithIncomingDir to) {
-        final Position fromPos = from.pos();
-        final Position toPos = to.pos();
-
-        // Moving from the bottom right corner into the dummy destination vertex is always free.
-        final Position bottomRight = new Position(grid.getNumRows(), grid.getNumCols() - 1);
-        if (toPos.equals(bottomRight)) {
+        // The destination is a dummy vertex outside the grid and adds no heat.
+        if (to.straight() == 0) {
             return 0;
         }
-
-        // If the cells are directly adjacent, we only have to pay the cost of the destination cell we're moving into.
-        int cost = grid.get(toPos);
-        if (fromPos.getDistanceTo(toPos) == 1) {
-            return cost;
-        }
-
-        // If there were cells in between, pay the cost of those cells as well.
-        Position back = toPos.move(to.incomingDir().invert());
-        while (fromPos.getDistanceTo(back) >= 1) {
-            cost += grid.get(back);
-            back = back.move(back.getDirectionTo(fromPos));
-        }
-        return cost;
+        return grid.get(to.pos());
     }
 
     private int heuristic(final PosWithIncomingDir posWithIncomingDir) {
@@ -172,6 +131,6 @@ class Puzzle17 {
         return posWithIncomingDir.pos().getDistanceTo(bottomRight);
     }
 
-    private record PosWithIncomingDir(Position pos, Direction incomingDir) {
+    private record PosWithIncomingDir(Position pos, Direction incomingDir, int straight) {
     }
 }
