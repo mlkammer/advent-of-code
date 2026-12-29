@@ -32,11 +32,15 @@ public enum Direction implements Comparable<Direction> {
 
     @Override
     public String toString() {
+        return Character.toString(toChar());
+    }
+
+    public char toChar() {
         return switch (this) {
-            case UP -> "^";
-            case RIGHT -> ">";
-            case DOWN -> "v";
-            case LEFT -> "<";
+            case UP -> '^';
+            case RIGHT -> '>';
+            case DOWN -> 'v';
+            case LEFT -> '<';
         };
     }
 }

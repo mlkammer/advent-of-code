@@ -23,22 +23,22 @@ public class AStarSearch<V> {
     ToLongBiFunction<V, V> distanceFunction;
     ToLongFunction<V> heuristicFunction;
 
-    /**
-     * Special case where no heuristic function is used (always 0), therefore prioritizing only by known distance so
-     * far. This is effectively Dijkstra's shortest path algorithm.
-     */
-    AStarSearch(final Function<V, Stream<V>> getNeighborsFunction, final ToLongBiFunction<V, V> distanceFunction) {
-        this(getNeighborsFunction, distanceFunction, _ -> 0);
-    }
-
     public AStarSearch(final Function<V, Stream<V>> getNeighborsFunction, final ToLongFunction<V> heuristicFunction) {
         this(getNeighborsFunction, (_, _) -> 1, heuristicFunction);
     }
 
-    public static <T> Optional<ResultPathInfo<T>> findShortestPathDijkstra(final Map<T, Set<T>> graph, final T start, final T destination, final ToLongBiFunction<T, T> distanceFunction) {
+    public static <T> Optional<ResultPathInfo<T>> findShortestPathAStar(final Map<T, Set<T>> graph, final T start, final T destination, final ToLongBiFunction<T, T> distanceFunction, final ToLongFunction<T> heuristicFunction) {
         final Function<T, Stream<T>> getNeighborsFunction = node -> graph.containsKey(node) ? graph.get(node).stream() : Stream.empty();
-        final AStarSearch<T> search = new AStarSearch<>(getNeighborsFunction, distanceFunction);
-        return search.findShortestPath(start, destination);
+        return new AStarSearch<>(getNeighborsFunction, distanceFunction, heuristicFunction)
+                .findShortestPath(start, destination);
+    }
+
+    /**
+     * Special case where no heuristic function is used (always 0), therefore prioritizing only by known distance so
+     * far. This is effectively Dijkstra's shortest path algorithm.
+     */
+    public static <T> Optional<ResultPathInfo<T>> findShortestPathDijkstra(final Map<T, Set<T>> graph, final T start, final T destination, final ToLongBiFunction<T, T> distanceFunction) {
+        return findShortestPathAStar(graph, start, destination, distanceFunction, _ -> 0);
     }
 
     public OptionalLong findShortestDistance(final V start, final V destination) {

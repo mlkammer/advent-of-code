@@ -61,6 +61,11 @@ public record Position(int row, int col) implements Comparable<Position> {
         }
     }
 
+    /**
+     * Manhattan distance between this position and the given position.
+     * @param to The position to calculate the distance to.
+     * @return The manhattan distance (taxi driving around in city block grid): row difference + column difference.
+     */
     public int getDistanceTo(final Position to) {
         return abs(to.row() - row) + abs(to.col() - col);
     }
