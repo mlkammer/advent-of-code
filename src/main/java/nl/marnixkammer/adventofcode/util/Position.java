@@ -31,11 +31,15 @@ public record Position(int row, int col) implements Comparable<Position> {
     }
 
     public Position move(final Direction direction) {
+        return move(direction, 1);
+    }
+
+    public Position move(final Direction direction, final int numSteps) {
         return switch (direction) {
-            case UP -> new Position(row - 1, col);
-            case RIGHT -> new Position(row, col + 1) ;
-            case DOWN -> new Position(row + 1, col);
-            case LEFT -> new Position(row, col - 1);
+            case UP -> new Position(row - numSteps, col);
+            case RIGHT -> new Position(row, col + numSteps) ;
+            case DOWN -> new Position(row + numSteps, col);
+            case LEFT -> new Position(row, col - numSteps);
         };
     }
 

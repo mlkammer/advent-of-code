@@ -91,6 +91,14 @@ public class Matrix<T> {
         return toMap().sequencedKeySet();
     }
 
+    public Stream<Position> corners() {
+        return Stream.of(
+                new Position(0, 0),
+                new Position(0, numCols - 1),
+                new Position(numRows - 1, numCols - 1),
+                new Position(numRows - 1, 0));
+    }
+
     public LinkedHashMap<Position, T> toMap() {
         final LinkedHashMap<Position, T> map = new LinkedHashMap<>();
         for (int r = 0; r < numRows; r++) {
