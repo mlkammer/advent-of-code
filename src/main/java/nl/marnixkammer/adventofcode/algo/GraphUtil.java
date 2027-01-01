@@ -11,6 +11,110 @@ import static java.util.Comparator.comparing;
 @UtilityClass
 public class GraphUtil {
 
+    /**
+     * Determines whether the given directed graph contains a cycle (including self-loops).
+     * Uses an iterative DFS to avoid stack overflows on large graphs.
+     */
+    public static <T> boolean hasCycle(final Map<T, Set<T>> graph) {
+        final Set<T> finished = new HashSet<>();
+        final Set<T> onPath = new HashSet<>();
+
+        for (final T start : graph.keySet()) {
+            if (finished.contains(start)) {
+                continue;
+            }
+            final Deque<Map.Entry<T, Iterator<T>>> stack = new ArrayDeque<>();
+            stack.push(Map.entry(start, graph.getOrDefault(start, Set.of()).iterator()));
+            onPath.add(start);
+
+            while (!stack.isEmpty()) {
+                final Map.Entry<T, Iterator<T>> top = stack.peek();
+                final Iterator<T> neighbors = top.getValue();
+                if (neighbors.hasNext()) {
+                    final T adj = neighbors.next();
+                    if (onPath.contains(adj)) {
+                        // Back edge to a node on the current DFS path: cycle found
+                        return true;
+                    }
+                    if (!finished.contains(adj)) {
+                        onPath.add(adj);
+                        stack.push(Map.entry(adj, graph.getOrDefault(adj, Set.of()).iterator()));
+                    }
+                } else {
+                    stack.pop();
+                    onPath.remove(top.getKey());
+                    finished.add(top.getKey());
+                }
+            }
+        }
+        return false;
+    }
+
+    public static <T> boolean isTree(final Map<T, Set<T>> graph) {
+        try {
+            getTreeRoot(graph);
+            return true;
+        } catch (final IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Determines whether the given directed graph is a rooted tree: exactly one root (in-degree 0),
+     * every other node has in-degree 1, and all nodes are reachable from the root.
+     * These conditions together imply the graph is acyclic. An empty graph is not considered a tree.
+     * Then returns the tree root if this graph was actually a tree, otherwise throws an IllegalArgumentException.
+     */
+    public static <T> T getTreeRoot(final Map<T, Set<T>> graph) {
+        if (graph.isEmpty()) {
+            throw new IllegalArgumentException("Graph is empty");
+        }
+
+        // 1. Compute in-degrees for all nodes (including nodes that only appear as neighbors)
+        final Map<T, Integer> inDegreeByNode = new HashMap<>();
+        for (final Map.Entry<T, Set<T>> e : graph.entrySet()) {
+            inDegreeByNode.putIfAbsent(e.getKey(), 0);
+            for (final T adj : e.getValue()) {
+                inDegreeByNode.merge(adj, 1, Integer::sum);
+            }
+        }
+
+        // 2. Exactly one root, all other nodes have exactly one parent
+        T root = null;
+        for (final Map.Entry<T, Integer> e : inDegreeByNode.entrySet()) {
+            final int inDegree = e.getValue();
+            if (inDegree == 0) {
+                if (root != null) {
+                    throw new IllegalArgumentException("Graph is not a tree: multiple roots, at least: " + root + ", " + e.getKey());
+                }
+                root = e.getKey();
+            } else if (inDegree > 1) {
+                throw new IllegalArgumentException("Graph is not a tree: node has multiple (" + inDegree + ") parents: " + e.getKey());
+            }
+        }
+        if (root == null) {
+            throw new IllegalArgumentException("Graph is not a tree: no root found, so there must be a cycle");
+        }
+
+        // 3. All nodes must be reachable from the root
+        final Set<T> visited = new HashSet<>();
+        final Deque<T> queue = new ArrayDeque<>();
+        queue.add(root);
+        visited.add(root);
+        while (!queue.isEmpty()) {
+            final T node = queue.poll();
+            for (final T adj : graph.getOrDefault(node, Set.of())) {
+                if (visited.add(adj)) {
+                    queue.add(adj);
+                }
+            }
+        }
+        if (visited.size() != inDegreeByNode.size()) {
+            throw new IllegalArgumentException("Graph is not a tree: not all nodes reachable from root");
+        }
+        return root;
+    }
+
     public static <T> long countAllPathsInDAG(final Map<T, Set<T>> graph, final T src, final T dest) {
         // Build topological sort first
         final List<T> topo = getTopologicalSortForDAG(graph);
@@ -60,6 +164,9 @@ public class GraphUtil {
                     queue.add(adj);
                 }
             }
+        }
+        if (topologicalSort.size() != inDegreeByNode.size()) {
+            throw new IllegalStateException("Graph contains a cycle");
         }
         log.trace("topological sort (length {}): {}", topologicalSort.size(), topologicalSort);
         return topologicalSort;
