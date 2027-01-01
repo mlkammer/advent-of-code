@@ -7,7 +7,10 @@ import nl.marnixkammer.adventofcode.util.Matrix;
 import nl.marnixkammer.adventofcode.util.Position;
 
 import java.util.*;
+import java.util.function.Function;
 
+import static java.util.stream.Collectors.toMap;
+import static java.util.stream.Collectors.toSet;
 import static nl.marnixkammer.adventofcode.algo.GraphUtil.buildPath;
 
 @Log4j2
@@ -46,6 +49,16 @@ public class BfsSearch {
             visited.add(current);
         }
         return distances;
+    }
+
+    public static List<Position> findShortestPathBFS(final Matrix<Character> map, final Position src, final Position dest) {
+        final Function<Position, Set<Position>> getNeighbors = pos -> Arrays.stream(Direction.values())
+                .map(pos::move)
+                .filter(next -> map.exists(next) && map.get(next) != '#')
+                .collect(toSet());
+        final Map<Position, Set<Position>> graph = map.findPositions(cell -> cell != '#')
+                .collect(toMap(pos -> pos, getNeighbors));
+        return findShortestPathBFS(graph, src, dest);
     }
 
     public static <T> List<T> findShortestPathBFS(final Map<T, Set<T>> graph, final T src, final T dest) {

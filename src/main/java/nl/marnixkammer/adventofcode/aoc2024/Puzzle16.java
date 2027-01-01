@@ -13,7 +13,6 @@ import java.util.stream.Stream;
 
 import static java.lang.Math.abs;
 import static java.lang.Math.max;
-import static java.lang.String.join;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.*;
 import static nl.marnixkammer.adventofcode.aoc2024.Puzzle16.Cell.WALL;
@@ -27,7 +26,7 @@ class Puzzle16 {
     private static final Position end = map.findPosition(cell -> cell == Cell.END).orElseThrow();
     private static final Direction startDirection = RIGHT;
 
-    public static void main(final String... args) {
+    static void main() {
         System.out.println("input: " + map);
         new Puzzle16().calc();
     }
@@ -35,7 +34,6 @@ class Puzzle16 {
     private void calc() {
         final Map<PositionDirection, Set<PositionDirection>> edges = new HashMap<>();
         addToEdges(edges, start, startDirection);
-        // edges.forEach(this::printEdges);
 
         final Set<PositionDirection> visited = new HashSet<>();
         final SortedSet<Vertex> unvisited = edges.keySet().stream().map(Vertex::new).collect(toCollection(TreeSet::new));
@@ -75,7 +73,6 @@ class Puzzle16 {
         if (endVertex == null) {
             throw new IllegalArgumentException("End vertex not found!");
         }
-        // System.out.println("Shortest paths: " + pathsToString(predecessors, startPos, endVertex.positionDirection));
         final long endDistance = endVertex.distance;
         System.out.println("Cost of shortest path: " + endDistance);
 
@@ -84,11 +81,6 @@ class Puzzle16 {
                 .sorted()
                 .toList();
         System.out.println("Num cells on shortest paths: " + cellsOnShortestPaths.size());
-        // System.out.println("Cells on shortest paths: " + cellsOnShortestPaths);
-    }
-
-    private void printEdges(final PositionDirection from, final Set<PositionDirection> to) {
-        System.out.println("edges from " + from + " to: " + to);
     }
 
     private Stream<Position> getCellsOnShortestPaths(final Map<PositionDirection, Set<PositionDirection>> predecessors, final PositionDirection start, final PositionDirection to) {
@@ -110,23 +102,6 @@ class Puzzle16 {
         }
         cells.add(to);
         return cells.stream();
-    }
-
-    private String pathsToString(final Map<PositionDirection, Set<PositionDirection>> predecessors, final PositionDirection start, final PositionDirection end) {
-        final List<String> segments = new ArrayList<>();
-        addPathStrings(predecessors, start, end, segments);
-        return join(", ", segments);
-    }
-
-    private void addPathStrings(final Map<PositionDirection, Set<PositionDirection>> predecessors, final PositionDirection start, final PositionDirection to, final List<String> segments) {
-        if (to.equals(start)) {
-            return;
-        }
-        final Set<PositionDirection> fromPredecessors = predecessors.get(to);
-        fromPredecessors.forEach(from -> {
-            segments.addFirst(from.position + "->" + to.position);
-            addPathStrings(predecessors, start, from, segments);
-        });
     }
 
     private void addToEdges(final Map<PositionDirection, Set<PositionDirection>> edges, final Position pos, final Direction direction) {
