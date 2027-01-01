@@ -5,6 +5,7 @@ import lombok.extern.log4j.Log4j2;
 
 import java.util.*;
 
+import static java.util.Collections.emptySet;
 import static java.util.Comparator.comparing;
 
 @Log4j2
@@ -71,13 +72,7 @@ public class GraphUtil {
         }
 
         // 1. Compute in-degrees for all nodes (including nodes that only appear as neighbors)
-        final Map<T, Integer> inDegreeByNode = new HashMap<>();
-        for (final Map.Entry<T, Set<T>> e : graph.entrySet()) {
-            inDegreeByNode.putIfAbsent(e.getKey(), 0);
-            for (final T adj : e.getValue()) {
-                inDegreeByNode.merge(adj, 1, Integer::sum);
-            }
-        }
+        final Map<T, Integer> inDegreeByNode = calculateInDegreeByNode(graph);
 
         // 2. Exactly one root, all other nodes have exactly one parent
         T root = null;
@@ -103,12 +98,13 @@ public class GraphUtil {
         visited.add(root);
         while (!queue.isEmpty()) {
             final T node = queue.poll();
-            for (final T adj : graph.getOrDefault(node, Set.of())) {
+            for (final T adj : graph.getOrDefault(node, emptySet())) {
                 if (visited.add(adj)) {
                     queue.add(adj);
                 }
             }
         }
+
         if (visited.size() != inDegreeByNode.size()) {
             throw new IllegalArgumentException("Graph is not a tree: not all nodes reachable from root");
         }
@@ -125,7 +121,7 @@ public class GraphUtil {
         for (int i = topo.size() - 1; i >= 0; i--) {
             final T node = topo.get(i);
             long count = 0;
-            for (final T adj : graph.getOrDefault(node, Set.of())) {
+            for (final T adj : graph.getOrDefault(node, emptySet())) {
                 count += dp.getOrDefault(adj, 0L);
             }
             dp.putIfAbsent(node, count);
@@ -137,13 +133,7 @@ public class GraphUtil {
 
     public static <T> List<T> getTopologicalSortForDAG(final Map<T, Set<T>> graph) {
         // 1. Build inDegreeByNode map
-        final Map<T, Integer> inDegreeByNode = new HashMap<>();
-        for (T node : graph.keySet()) {
-            inDegreeByNode.putIfAbsent(node, 0);
-            for (T adj : graph.get(node)) {
-                inDegreeByNode.put(adj, inDegreeByNode.getOrDefault(adj, 0) + 1);
-            }
-        }
+        final Map<T, Integer> inDegreeByNode = calculateInDegreeByNode(graph);
 
         // 2. Kahn's algorithm for topological sort: start with all source nodes in the queue
         final Queue<T> queue = new LinkedList<>();
@@ -158,7 +148,7 @@ public class GraphUtil {
         while (!queue.isEmpty()) {
             final T node = queue.poll();
             topologicalSort.add(node);
-            for (final T adj : graph.getOrDefault(node, Set.of())) {
+            for (final T adj : graph.getOrDefault(node, emptySet())) {
                 inDegreeByNode.put(adj, inDegreeByNode.get(adj) - 1);
                 if (inDegreeByNode.get(adj) == 0) {
                     queue.add(adj);
@@ -170,6 +160,17 @@ public class GraphUtil {
         }
         log.trace("topological sort (length {}): {}", topologicalSort.size(), topologicalSort);
         return topologicalSort;
+    }
+
+    private static <T> Map<T, Integer> calculateInDegreeByNode(final Map<T, Set<T>> graph) {
+        final Map<T, Integer> inDegreeByNode = new HashMap<>();
+        for (T node : graph.keySet()) {
+            inDegreeByNode.putIfAbsent(node, 0);
+            for (T adj : graph.get(node)) {
+                inDegreeByNode.put(adj, inDegreeByNode.getOrDefault(adj, 0) + 1);
+            }
+        }
+        return inDegreeByNode;
     }
 
     public static Set<String> findLargestClique(final Map<String, Set<String>> undirectedGraph) {
