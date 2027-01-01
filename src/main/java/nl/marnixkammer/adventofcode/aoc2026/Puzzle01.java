@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import static java.util.Map.Entry.comparingByValue;
 import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.summingInt;
 import static nl.marnixkammer.adventofcode.util.Util.readLines;
@@ -44,17 +45,16 @@ class Puzzle01 {
 
     private Object part2() {
         final List<Map.Entry<Integer, Integer>> list = getSortedFrequencyEntries();
-        final int i1 = 0;
         final int i2 = 1;
         final int i3 = 2;
-        return list.get(i1).getKey() * list.get(i2).getKey() * list.get(i3).getKey();
+        return list.getFirst().getKey() * list.get(i2).getKey() * list.get(i3).getKey();
     }
 
     private List<Map.Entry<Integer, Integer>> getSortedFrequencyEntries() {
         final Map<Integer, Integer> frequencyMap = input.stream()
-                .collect(groupingBy(i -> i, summingInt(i -> 1)));
+                .collect(groupingBy(i -> i, summingInt(_ -> 1)));
         final List<Map.Entry<Integer, Integer>> list = new ArrayList<>(frequencyMap.entrySet());
-        list.sort(Map.Entry.comparingByValue());
+        list.sort(comparingByValue());
         return list;
     }
 }

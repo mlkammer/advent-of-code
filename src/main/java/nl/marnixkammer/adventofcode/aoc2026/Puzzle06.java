@@ -37,7 +37,7 @@ class Puzzle06 {
         log.info("Took {} ms.", (end - start));
     }
 
-    private Object part1() {
+    private int part1() {
         final Set<Integer> cornerIds = findAllGridCornerIds();
         final int firstCornerId = cornerIds.stream().findFirst().orElseThrow();
         log.debug("cornerIds: {}, firstCornerId: {}", cornerIds, firstCornerId);

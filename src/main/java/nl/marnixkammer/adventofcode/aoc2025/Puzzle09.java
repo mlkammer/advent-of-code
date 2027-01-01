@@ -2,6 +2,7 @@ package nl.marnixkammer.adventofcode.aoc2025;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
+import nl.marnixkammer.adventofcode.util.LongRange;
 
 import java.util.*;
 
@@ -125,8 +126,8 @@ class Puzzle09 {
      */
     static final class RectilinearPolygon {
 
-        private final NavigableMap<Integer, List<RectilinearPolygon.Range>> verticalEdgesByX = new TreeMap<>();
-        private final NavigableMap<Integer, List<RectilinearPolygon.Range>> horizontalEdgesByY = new TreeMap<>();
+        private final NavigableMap<Integer, List<LongRange>> verticalEdgesByX = new TreeMap<>();
+        private final NavigableMap<Integer, List<LongRange>> horizontalEdgesByY = new TreeMap<>();
         private final Map<Long, Boolean> containsPointCache = new HashMap<>();
 
         RectilinearPolygon(int[] xcoords, int[] ycoords) {
@@ -140,10 +141,10 @@ class Puzzle09 {
         private void addEdge(int x1, int y1, int x2, int y2) {
             if (x1 == x2) {
                 verticalEdgesByX.computeIfAbsent(x1, _ -> new ArrayList<>())
-                        .add(RectilinearPolygon.Range.of(y1, y2));
+                        .add(LongRange.of(y1, y2));
             } else {
                 horizontalEdgesByY.computeIfAbsent(y1, _ -> new ArrayList<>())
-                        .add(RectilinearPolygon.Range.of(x1, x2));
+                        .add(LongRange.of(x1, x2));
             }
         }
 
@@ -161,7 +162,7 @@ class Puzzle09 {
                     || pointInRangeList(verticalEdgesByX.get(x), y);
         }
 
-        private boolean pointInRangeList(List<RectilinearPolygon.Range> ranges, int value) {
+        private boolean pointInRangeList(List<LongRange> ranges, int value) {
             if (ranges == null) {
                 return false;
             }
@@ -177,7 +178,7 @@ class Puzzle09 {
             int crossings = 0;
             for (var entry : verticalEdgesByX.tailMap(x, false).entrySet()) {
                 for (var edge : entry.getValue()) {
-                    if (y > edge.min && y <= edge.max) {
+                    if (y > edge.min() && y <= edge.max()) {
                         crossings++;
                     }
                 }
@@ -191,30 +192,16 @@ class Puzzle09 {
         }
 
         private boolean hasEdgeCrossingInterior(
-                NavigableMap<Integer, List<RectilinearPolygon.Range>> edgeMap,
+                NavigableMap<Integer, List<LongRange>> edgeMap,
                 int keyMin, int keyMax, int rangeMin, int rangeMax) {
-            for (List<RectilinearPolygon.Range> edges : edgeMap.subMap(keyMin, false, keyMax, false).values()) {
-                for (RectilinearPolygon.Range edge : edges) {
-                    if (edge.overlaps(rangeMin, rangeMax)) {
+            for (List<LongRange> edges : edgeMap.subMap(keyMin, false, keyMax, false).values()) {
+                for (LongRange edge : edges) {
+                    if (edge.overlapsWith(rangeMin, rangeMax)) {
                         return false;
                     }
                 }
             }
             return true;
-        }
-
-        private record Range(int min, int max) {
-            static RectilinearPolygon.Range of(int a, int b) {
-                return new RectilinearPolygon.Range(Math.min(a, b), Math.max(a, b));
-            }
-
-            boolean contains(int value) {
-                return value >= min && value <= max;
-            }
-
-            boolean overlaps(int otherMin, int otherMax) {
-                return min < otherMax && max > otherMin;
-            }
         }
     }
 }

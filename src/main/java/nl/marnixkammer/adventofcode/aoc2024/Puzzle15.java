@@ -242,16 +242,6 @@ class Puzzle15 {
     }
 
     private static List<Direction> parseDirections(final String line) {
-        return toCharStream(line).map(Puzzle15::parseDirection).toList();
-    }
-
-    private static Direction parseDirection(final char c) {
-        return switch (c) {
-            case '<' -> LEFT;
-            case '>' -> RIGHT;
-            case '^' -> UP;
-            case 'v' -> DOWN;
-            default -> throw new IllegalArgumentException("unknown direction: " + c);
-        };
+        return toCharStream(line).map(Direction::parseDirection).toList();
     }
 }

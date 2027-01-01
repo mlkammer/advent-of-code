@@ -37,12 +37,12 @@ class Puzzle10 {
         log.info("Took {} ms.", (end - start));
     }
 
-    private Object part1() {
+    private long part1() {
         return regions.stream().mapToLong(this::calculateRegionCosts)
                 .reduce(1, (c1, c2) -> c1 * c2);
     }
 
-    private Object part2() {
+    private long part2() {
         return regions.stream().mapToLong(this::calculateRegionCostsUsingBroadcastMode)
                 .reduce(1, (c1, c2) -> c1 * c2);
     }
@@ -56,7 +56,7 @@ class Puzzle10 {
     private int calculateNumNeededMoves(final Matrix<Character> map) {
         final Position start = map.findPosition(cell -> cell == '@').orElseThrow();
         final Position destination = map.findPosition(cell -> cell == 'S').orElseThrow();
-        final int distance = BfsSearch.calculateAllDistancesTo(map, destination).get(start);
+        final int distance = BfsSearch.findShortestPathLengthBFS(map, start, destination).orElseThrow();
         log.trace("distance from precomputed BFS: {}", distance);
         return distance;
     }

@@ -15,7 +15,7 @@ import static nl.marnixkammer.adventofcode.util.Util.readLines;
 @Log4j2
 class Puzzle01 {
 
-    public static void main(final String... args) {
+    static void main() {
         final List<int[]> numberLists = readLines("aoc2024/puzzle01_input.txt", Puzzle01::parseNumbers);
         final int[] numbers1 = numberLists.stream().mapToInt(numbers -> numbers[0]).sorted().toArray();
         final int[] numbers2 = numberLists.stream().mapToInt(numbers -> numbers[1]).sorted().toArray();

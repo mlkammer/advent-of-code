@@ -15,7 +15,7 @@ class Puzzle02 {
 
     private static final List<int[]> reports = readLines("aoc2024/puzzle02_input.txt", Puzzle02::parseLevels);
 
-    public static void main(final String... args) {
+    static void main() {
         new Puzzle02().solve();
     }
 

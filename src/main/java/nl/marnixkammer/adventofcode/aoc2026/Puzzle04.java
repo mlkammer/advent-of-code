@@ -30,11 +30,11 @@ class Puzzle04 {
         log.info("Took {} ms.", (end - start));
     }
 
-    private Object part1() {
+    private int part1() {
         return input.stream().mapToInt(this::calculateCosts).sum();
     }
 
-    private Object part2() {
+    private int part2() {
         final String giantBarcode = String.join("", input);
         return calculateCosts(giantBarcode);
     }

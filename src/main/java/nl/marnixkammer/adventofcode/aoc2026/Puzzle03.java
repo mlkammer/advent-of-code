@@ -38,11 +38,11 @@ class Puzzle03 {
         log.info("Took {} ms.", (end - start));
     }
 
-    private Object part1() {
+    private int part1() {
         return calculateNumSquares(this::getOtherTreesOnSameRow);
     }
 
-    private Object part2() {
+    private int part2() {
         return calculateNumSquares(this::getOtherTreesInBottomRightQuadrant);
     }
 

@@ -32,11 +32,11 @@ class Puzzle02 {
         log.info("Took {} ms.", (end - start));
     }
 
-    private Object part1() {
+    private int part1() {
         return calcTotalDistance(input);
     }
 
-    private Object part2() {
+    private int part2() {
         final List<Character> remainingProgram = new ArrayList<>(input.chars().mapToObj(c -> (char) c).toList());
         final List<Character> optimizedProgram = new ArrayList<>();
         char currentWaypoint = waypoints.charAt(0);

@@ -23,7 +23,7 @@ public record LongRange(long min, long max) implements Comparable<LongRange> {
         return mergedRanges;
     }
 
-    private static void addAndMergeRange(final LongRange range, final SequencedCollection<LongRange> mergedRanges) {
+    public static void addAndMergeRange(final LongRange range, final SequencedCollection<LongRange> mergedRanges) {
         if (mergedRanges.isEmpty()) {
             mergedRanges.add(range);
             return;
@@ -56,6 +56,14 @@ public record LongRange(long min, long max) implements Comparable<LongRange> {
         final LongRange r1 = compareTo(other) < 0 ? this : other;
         final LongRange r2 = (r1 == this) ? other : this;
         return r1.min <= r2.max && r1.max + 1 >= r2.min;
+    }
+
+    public boolean overlapsWith(final long otherMin, final long otherMax) {
+        return min < otherMax && max > otherMin;
+    }
+
+    public boolean contains(final long n) {
+        return min <= n && n <= max;
     }
 
     public long numValues() {

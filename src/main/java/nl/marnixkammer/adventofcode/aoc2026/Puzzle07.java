@@ -51,11 +51,11 @@ class Puzzle07 {
         log.info("Took {} ms.", (end - start));
     }
 
-    private Object part1() {
+    private Position part1() {
         return findPosition("SHOVEL");
     }
 
-    private Object part2() {
+    private Position part2() {
         try (final Context ctx = new Context()) {
             return findSolutionWithZ3(ctx, "X");
         }

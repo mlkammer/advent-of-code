@@ -36,7 +36,7 @@ class Puzzle10 {
         log.info("Took {} ms.", (end - start));
     }
 
-    private Object part1() {
+    private int part1() {
         return machines.stream().mapToInt(this::calcMinimumButtonPressesForLightsGoal).sum();
     }
 
@@ -60,7 +60,7 @@ class Puzzle10 {
         }
         throw new NoSuchElementException();
     }
-    private Object part2() {
+    private int part2() {
         return machines.stream().mapToInt(this::calcMinimumButtonPressesForJoltagesGoal).sum();
     }
 

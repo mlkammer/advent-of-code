@@ -3,6 +3,16 @@ package nl.marnixkammer.adventofcode.util;
 public enum Direction implements Comparable<Direction> {
     UP, RIGHT, DOWN, LEFT;
 
+    public static Direction parseDirection(final char c) {
+        return switch (c) {
+            case '<' -> LEFT;
+            case '>' -> RIGHT;
+            case '^' -> UP;
+            case 'v' -> DOWN;
+            default -> throw new IllegalArgumentException("unknown direction: " + c);
+        };
+    }
+
     public Direction invert() {
         return switch (this) {
             case UP -> DOWN;

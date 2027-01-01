@@ -46,13 +46,13 @@ class Puzzle09 {
         log.info("Took {} ms.", (end - start));
     }
 
-    private Object part1() {
+    private long part1() {
         determineTracePositionsFirstPass();
         log.trace("filled grid after first pass:\n{}", grid);
         return grid.positions().stream().mapToLong(this::calculatePrintTime).sum();
     }
 
-    private Object part2() {
+    private long part2() {
         final int totalNumCells = grid.getNumRows() * grid.getNumCols();
         final int numObstructedCells = (int) grid.findPositions(c -> c == '#').count();
         final int neededPathLength = totalNumCells - numObstructedCells;
@@ -167,7 +167,7 @@ class Puzzle09 {
     }
 
     private void determineTracePositionsFirstPass() {
-        final SequencedSet<Position> positionsToExplore = Stream.concat(getCorners(),
+        final SequencedSet<Position> positionsToExplore = Stream.concat(grid.corners(),
                 getAllNonEmptyPositions().flatMap(this::findAdjacentPositions))
                 .collect(toCollection(LinkedHashSet::new));
         final Set<Position> knownTraces = findAllTracePositions().collect(toSet());
@@ -263,15 +263,6 @@ class Puzzle09 {
             case LEFT -> c == 'L' || c == 'F' || c == '-';
             case RIGHT -> c == 'J' || c == '7' || c == '-';
         };
-    }
-
-    private Stream<Position> getCorners() {
-        return Stream.of(
-                new Position(0, 0),
-                new Position(0, grid.getNumCols() - 1),
-                new Position(grid.getNumRows() - 1, 0),
-                new Position(grid.getNumRows() - 1, grid.getNumCols() - 1)
-        );
     }
 
     private Stream<Position> getAllNonEmptyPositions() {

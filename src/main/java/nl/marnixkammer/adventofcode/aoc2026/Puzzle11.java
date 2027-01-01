@@ -1,6 +1,7 @@
 package nl.marnixkammer.adventofcode.aoc2026;
 
 import lombok.extern.log4j.Log4j2;
+import nl.marnixkammer.adventofcode.util.CondOperator;
 import nl.marnixkammer.adventofcode.util.LongRange;
 
 import java.util.LinkedList;
@@ -10,6 +11,7 @@ import java.util.Set;
 
 import static java.lang.Long.parseLong;
 import static java.util.Collections.*;
+import static nl.marnixkammer.adventofcode.util.LongRange.addAndMergeRange;
 import static nl.marnixkammer.adventofcode.util.Util.readLines;
 
 @Log4j2
@@ -62,20 +64,6 @@ class Puzzle11 {
                 .sorted().distinct()
                 .forEach(range -> addAndMergeRange(range, mergedRanges));
         return mergedRanges;
-    }
-
-    private static void addAndMergeRange(final LongRange range, final SequencedCollection<LongRange> mergedRanges) {
-        if (mergedRanges.isEmpty()) {
-            mergedRanges.add(range);
-            return;
-        }
-        final LongRange lastRange = mergedRanges.getLast();
-        if (lastRange.overlapsWith(range)) {
-            mergedRanges.removeLast();
-            mergedRanges.add(lastRange.merge(range));
-        } else {
-            mergedRanges.add(range);
-        }
     }
 
     private sealed interface Instr permits Addition, Subtraction {
@@ -223,23 +211,4 @@ class Puzzle11 {
         }
     }
 
-    private enum CondOperator {
-        GT, LT;
-
-        static CondOperator parse(final String operator) {
-            return switch (operator) {
-                case ">" -> GT;
-                case "<" -> LT;
-                default -> throw new IllegalArgumentException("invalid operator: " + operator);
-            };
-        }
-
-        @Override
-        public String toString() {
-            return switch (this) {
-                case GT -> ">";
-                case LT -> "<";
-            };
-        }
-    }
 }

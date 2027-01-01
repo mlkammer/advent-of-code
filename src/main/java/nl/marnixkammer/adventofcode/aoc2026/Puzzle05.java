@@ -38,7 +38,7 @@ class Puzzle05 {
         log.info("Took {} ms.", (end - start));
     }
 
-    private Object part1() {
+    private long part1() {
         final Map<BigInteger, List<IButton>> sequenceByResult = new HashMap<>();
         for (int presses = 1; presses <= 3; presses++) {
             calculateAllSequences(presses)
@@ -50,7 +50,7 @@ class Puzzle05 {
         return sequenceByResult.keySet().stream().mapToLong(BigInteger::longValue).sum();
     }
 
-    private Object part2() {
+    private long part2() {
         final Set<BigInteger> reachableNumbers = new HashSet<>();
         final SequencedSet<BigInteger> inputsToExplore = new LinkedHashSet<>();
         inputsToExplore.add(BigInteger.ZERO);
@@ -159,7 +159,6 @@ class Puzzle05 {
     interface IButton {
         boolean canChangeZero();
         BigInteger apply(BigInteger input);
-        String toDisplayString();
 
         static IButton createButton(final boolean canChangeZero, final Function<BigInteger, BigInteger> function, final String str) {
             return new IButton() {
@@ -173,8 +172,7 @@ class Puzzle05 {
                     return function.apply(input);
                 }
 
-                @Override
-                public String toDisplayString() {
+                private String toDisplayString() {
                     return "[" + str + "]";
                 }
 

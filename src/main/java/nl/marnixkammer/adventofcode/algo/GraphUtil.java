@@ -5,6 +5,8 @@ import lombok.extern.log4j.Log4j2;
 
 import java.util.*;
 
+import static java.util.Comparator.comparing;
+
 @Log4j2
 @UtilityClass
 public class GraphUtil {
@@ -61,6 +63,35 @@ public class GraphUtil {
         }
         log.trace("topological sort (length {}): {}", topologicalSort.size(), topologicalSort);
         return topologicalSort;
+    }
+
+    public static Set<String> findLargestClique(final Map<String, Set<String>> undirectedGraph) {
+        return findAllCliques(undirectedGraph).stream().max(comparing(Set::size)).orElseThrow();
+    }
+
+    public static Set<Set<String>> findAllCliques(final Map<String, Set<String>> undirectedGraph) {
+        return findCliques(undirectedGraph, new HashSet<>(), new HashSet<>(undirectedGraph.keySet()), new HashSet<>());
+    }
+
+    private static Set<Set<String>> findCliques(final Map<String, Set<String>> undirectedGraph, final Set<String> r, final Set<String> p, final Set<String> x) {
+        // Note: Bron-Kerbosch algorithm
+        final Set<Set<String> > cliques = new HashSet<>();
+        if (p.isEmpty() && x.isEmpty()) {
+            cliques.add(r);
+        }
+        while (!p.isEmpty()) {
+            final String v = p.iterator().next();
+            final Set<String> newR = new HashSet<>(r);
+            newR.add(v);
+            final Set<String> newP = new HashSet<>(p);
+            newP.retainAll(undirectedGraph.get(v));
+            final Set<String> newX = new HashSet<>(x);
+            newX.retainAll(undirectedGraph.get(v));
+            cliques.addAll(findCliques(undirectedGraph, newR, newP, newX));
+            p.remove(v);
+            x.add(v);
+        }
+        return cliques;
     }
 
     static <V> List<V> buildPath(final V start, final V destination, final Map<V, V> predecessors) {

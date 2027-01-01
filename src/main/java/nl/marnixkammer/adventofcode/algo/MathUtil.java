@@ -22,6 +22,14 @@ public class MathUtil {
         return aRem;
     }
 
+    public static long sum(final int... numbers) {
+        return Arrays.stream(numbers).mapToLong(n -> n).sum();
+    }
+
+    public static long sum(final long... numbers) {
+        return Arrays.stream(numbers).sum();
+    }
+
     public static long product(final Collection<Integer> numbers) {
         return numbers.stream().mapToLong(n -> n).reduce(1, (a, b) -> a * b);
     }
