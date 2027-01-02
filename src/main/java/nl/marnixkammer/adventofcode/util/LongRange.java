@@ -2,6 +2,7 @@ package nl.marnixkammer.adventofcode.util;
 
 import java.util.Collection;
 import java.util.LinkedList;
+import java.util.List;
 import java.util.SequencedCollection;
 
 public record LongRange(long min, long max) implements Comparable<LongRange> {
@@ -16,8 +17,8 @@ public record LongRange(long min, long max) implements Comparable<LongRange> {
         return bound1Incl < bound2Incl ? new LongRange(bound1Incl, bound2Incl) : new LongRange(bound2Incl, bound1Incl);
     }
 
-    public static SequencedCollection<LongRange> mergeOverlappingRanges(final Collection<LongRange> ranges) {
-        final SequencedCollection<LongRange> mergedRanges = new LinkedList<>();
+    public static List<LongRange> mergeOverlappingRanges(final Collection<LongRange> ranges) {
+        final List<LongRange> mergedRanges = new LinkedList<>();
         ranges.stream().sorted().distinct()
                 .forEach(range -> addAndMergeRange(range, mergedRanges));
         return mergedRanges;

@@ -30,8 +30,12 @@ public class MathUtil {
         return Arrays.stream(numbers).sum();
     }
 
-    public static long product(final Collection<Integer> numbers) {
+    public static long product(final Collection<Long> numbers) {
         return numbers.stream().mapToLong(n -> n).reduce(1, (a, b) -> a * b);
+    }
+
+    public static long product(final long... numbers) {
+        return Arrays.stream(numbers).reduce(1, (a, b) -> a * b);
     }
 
     public static long product(final int... numbers) {

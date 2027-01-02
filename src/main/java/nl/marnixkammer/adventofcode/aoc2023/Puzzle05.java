@@ -12,15 +12,7 @@ import static nl.marnixkammer.adventofcode.util.Util.*;
 @Log4j2
 class Puzzle05 {
 
-    private List<String> input;
     private List<Long> seeds;
-    private RangeMaps seedToSoilMap;
-    private RangeMaps soilToFertilizerMap;
-    private RangeMaps fertilizerToWaterMap;
-    private RangeMaps waterToLightMap;
-    private RangeMaps lightToTemperatureMap;
-    private RangeMaps temperatureToHumidityMap;
-    private RangeMaps humidityToLocationMap;
     private List<RangeMaps> allMaps;
 
     static void main() {
@@ -28,16 +20,16 @@ class Puzzle05 {
     }
 
     private void run() {
-        input = readParagraphs("aoc2023/puzzle05_input.txt");
+        List<String> input = readParagraphs("aoc2023/puzzle05_input.txt");
         log.debug("input (size {})", input.size());
         seeds = splitToStream(input.getFirst().substring("seeds: ".length())).map(Long::parseLong).toList();
-        seedToSoilMap = RangeMaps.parse("seed-to-soil map:", input.get(1));
-        soilToFertilizerMap = RangeMaps.parse("soil-to-fertilizer map:", input.get(2));
-        fertilizerToWaterMap = RangeMaps.parse("fertilizer-to-water map:", input.get(3));
-        waterToLightMap = RangeMaps.parse("water-to-light map:", input.get(4));
-        lightToTemperatureMap = RangeMaps.parse("light-to-temperature map:", input.get(5));
-        temperatureToHumidityMap = RangeMaps.parse("temperature-to-humidity map:", input.get(6));
-        humidityToLocationMap = RangeMaps.parse("humidity-to-location map:", input.get(7));
+        final RangeMaps seedToSoilMap = RangeMaps.parse("seed-to-soil map:", input.get(1));
+        final RangeMaps soilToFertilizerMap = RangeMaps.parse("soil-to-fertilizer map:", input.get(2));
+        final RangeMaps fertilizerToWaterMap = RangeMaps.parse("fertilizer-to-water map:", input.get(3));
+        final RangeMaps waterToLightMap = RangeMaps.parse("water-to-light map:", input.get(4));
+        final RangeMaps lightToTemperatureMap = RangeMaps.parse("light-to-temperature map:", input.get(5));
+        final RangeMaps temperatureToHumidityMap = RangeMaps.parse("temperature-to-humidity map:", input.get(6));
+        final RangeMaps humidityToLocationMap = RangeMaps.parse("humidity-to-location map:", input.get(7));
         allMaps = List.of(seedToSoilMap, soilToFertilizerMap, fertilizerToWaterMap, waterToLightMap, lightToTemperatureMap, temperatureToHumidityMap, humidityToLocationMap);
         log.debug("maps size: {}, seeds (size {}): {}", allMaps.size(), seeds.size(), seeds);
         final long start = System.currentTimeMillis();
