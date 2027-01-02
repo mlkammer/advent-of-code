@@ -5,13 +5,11 @@ import lombok.Value;
 import lombok.extern.log4j.Log4j2;
 
 import java.util.*;
-import java.util.function.Function;
-import java.util.function.Supplier;
-import java.util.function.ToLongBiFunction;
-import java.util.function.ToLongFunction;
+import java.util.function.*;
 import java.util.stream.Stream;
 
 import static java.util.Comparator.comparingLong;
+import static nl.marnixkammer.adventofcode.algo.GraphUtil.buildAllPaths;
 import static nl.marnixkammer.adventofcode.algo.GraphUtil.buildPath;
 
 @Value
@@ -48,14 +46,16 @@ public class AStarSearch<V> {
     }
 
     public Optional<ResultPathInfo<V>> findShortestPath(final V start, final V destination) {
-        // Starting state: only the start value, with distance 0 and optimistic remaining distance estimation
+        return findShortestPath(start, destination::equals);
+    }
+
+    public Optional<ResultPathInfo<V>> findShortestPath(final V start, final Predicate<V> isDestination) {
         final PriorityQueue<State<V>> unvisited = new PriorityQueue<>(comparingLong(State::cost));
         final Map<V, Long> distances = new HashMap<>();
         unvisited.add(new State<>(start, 0L, heuristicFunction.applyAsLong(start)));
         distances.put(start, 0L);
-        final Map<V, V> predecessors = new HashMap<>();
+        final Map<V, Set<V>> predecessors = new HashMap<>();
 
-        // Find shortest path using A* search
         while (!unvisited.isEmpty()) {
             final State<V> state = unvisited.remove();
             final V current = state.value();
@@ -64,24 +64,26 @@ public class AStarSearch<V> {
                 continue;
             }
 
-            // If current matches the destination, goal reached!
-            if (current.equals(destination)) {
+            if (isDestination.test(current)) {
                 log.trace("Found shortest path length : {}", distance);
-                return Optional.of(new ResultPathInfo<>(distance, () -> buildPath(start, destination, predecessors)));
+                return Optional.of(new ResultPathInfo<>(distance, current,
+                        () -> buildPath(start, current, predecessors),
+                        () -> buildAllPaths(start, current, predecessors)));
             }
 
-            // Generate neighbors
             getNeighborsFunction.apply(current).forEach(next -> {
                 if (next.equals(current)) {
                     return;
                 }
-                // Update neighbor distance if it's better now, and then add the neighbor to the unvisited list
                 final long nextDistance = distance + distanceFunction.applyAsLong(current, next);
-                if (nextDistance < distances.getOrDefault(next, Long.MAX_VALUE)) {
+                final long existingDistance = distances.getOrDefault(next, Long.MAX_VALUE);
+                if (nextDistance < existingDistance) {
                     final long heuristicValue = heuristicFunction.applyAsLong(next);
                     distances.put(next, nextDistance);
                     unvisited.add(new State<>(next, nextDistance, heuristicValue));
-                    predecessors.put(next, current);
+                    predecessors.put(next, new HashSet<>(Set.of(current)));
+                } else if (nextDistance == existingDistance) {
+                    predecessors.computeIfAbsent(next, _ -> new HashSet<>()).add(current);
                 }
             });
         }
@@ -91,7 +93,9 @@ public class AStarSearch<V> {
     @Value
     public static class ResultPathInfo<V> {
         long distance;
+        V destination;
         Supplier<List<V>> path;
+        Supplier<List<List<V>>> allPaths;
     }
 
     private record State<V>(V value, long distance, long heuristic) {

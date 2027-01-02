@@ -68,7 +68,7 @@ public class BfsSearch {
 
         final Queue<T> queue = new LinkedList<>();
         final Set<T> visited = new HashSet<>();
-        final Map<T, T> predecessors = new HashMap<>();
+        final Map<T, Set<T>> predecessors = new HashMap<>();
         queue.add(src);
         visited.add(src);
 
@@ -80,7 +80,7 @@ public class BfsSearch {
                 }
 
                 visited.add(adjacent);
-                predecessors.put(adjacent, current);
+                predecessors.computeIfAbsent(adjacent, _ -> new HashSet<>()).add(current);
                 if (adjacent.equals(dest)) {
                     final List<T> path = buildPath(src, dest, predecessors);
                     log.trace("shortest path from {}->{} (length {}): {}", src, dest, path.size(), path);

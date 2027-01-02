@@ -1,20 +1,19 @@
 package nl.marnixkammer.adventofcode.aoc2024;
 
-import lombok.Data;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
+import nl.marnixkammer.adventofcode.algo.AStarSearch;
 import nl.marnixkammer.adventofcode.util.Direction;
 import nl.marnixkammer.adventofcode.util.Matrix;
 import nl.marnixkammer.adventofcode.util.Position;
 import nl.marnixkammer.adventofcode.util.Util;
 
 import java.util.*;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static java.lang.Math.abs;
 import static java.lang.Math.max;
-import static java.util.function.Function.identity;
-import static java.util.stream.Collectors.*;
+import static java.util.stream.Collectors.toSet;
 import static nl.marnixkammer.adventofcode.aoc2024.Puzzle16.Cell.WALL;
 import static nl.marnixkammer.adventofcode.util.Direction.*;
 
@@ -32,63 +31,25 @@ class Puzzle16 {
     }
 
     private void calc() {
-        final Map<PositionDirection, Set<PositionDirection>> edges = new HashMap<>();
-        addToEdges(edges, start, startDirection);
+        // Build graph: each vertex is a cell + direction, edges are between corners
+        final Map<PositionDirection, Set<PositionDirection>> graph = buildGraph();
 
-        final Set<PositionDirection> visited = new HashSet<>();
-        final SortedSet<Vertex> unvisited = edges.keySet().stream().map(Vertex::new).collect(toCollection(TreeSet::new));
-        final Map<PositionDirection, Vertex> verticesByKey = unvisited.stream().collect(toMap(Vertex::getPositionDirection, identity()));
-        final PositionDirection startPos = new PositionDirection(start, startDirection);
-        final Vertex startVertex = verticesByKey.get(startPos);
-        startVertex.distance = 0;
-        unvisited.remove(startVertex);
-        unvisited.add(startVertex);
-        final Map<PositionDirection, Set<PositionDirection>> predecessors = new HashMap<>();
-        Vertex endVertex = null;
-        while (!unvisited.isEmpty()) {
-            final Vertex current = unvisited.removeFirst();
-            if (current.positionDirection.position.equals(end)) {
-                endVertex = current;
-                break;
-            }
-            for (final PositionDirection toVisit : edges.get(current.positionDirection)) {
-                final Vertex toVisitVertex = verticesByKey.get(toVisit);
-                if (toVisitVertex == null) {
-                    continue;
-                }
-                final long edgeDistance = current.distance + calculateDistance(current.positionDirection, toVisit.position);
-                if (edgeDistance <= toVisitVertex.distance && !visited.contains(toVisit)) {
-                    if (edgeDistance < toVisitVertex.distance) {
-                        unvisited.remove(toVisitVertex);
-                        toVisitVertex.distance = edgeDistance;
-                        unvisited.add(toVisitVertex);
-                    }
-                    predecessors.computeIfAbsent(toVisit, x -> new HashSet<>()).add(current.positionDirection);
-                }
-            }
-            unvisited.remove(current);
-            visited.add(current.positionDirection);
-        }
+        // Find path with the lowest costs
+        final PositionDirection startPD = new PositionDirection(start, startDirection);
+        final AStarSearch.ResultPathInfo<PositionDirection> result = new AStarSearch<>(pd1 -> graph.getOrDefault(pd1, Set.of()).stream(),
+                        this::calculateDistance, _ -> 0L)
+                .findShortestPath(startPD, pd -> pd.position.equals(end))
+                .orElseThrow(() -> new IllegalArgumentException("End vertex not found!"));
+        System.out.println("Cost of shortest path: " + result.getDistance());
 
-        if (endVertex == null) {
-            throw new IllegalArgumentException("End vertex not found!");
-        }
-        final long endDistance = endVertex.distance;
-        System.out.println("Cost of shortest path: " + endDistance);
-
-        final List<Position> cellsOnShortestPaths = getCellsOnShortestPaths(predecessors, startPos, endVertex.positionDirection)
+        // Find all shortest paths, then count the number of distinct cells on them
+        final long numCellsOnShortestPaths = result.getAllPaths().get().stream()
+                .flatMap(path -> IntStream.range(0, path.size() - 1)
+                        .mapToObj(i -> getCells(path.get(i).position, path.get(i + 1).position))
+                        .flatMap(s -> s))
                 .distinct()
-                .sorted()
-                .toList();
-        System.out.println("Num cells on shortest paths: " + cellsOnShortestPaths.size());
-    }
-
-    private Stream<Position> getCellsOnShortestPaths(final Map<PositionDirection, Set<PositionDirection>> predecessors, final PositionDirection start, final PositionDirection to) {
-        if (to.equals(start)) {
-            return Stream.of(start.position);
-        }
-        return predecessors.get(to).stream()
-                .flatMap(from -> Stream.concat(getCells(from.position, to.position), getCellsOnShortestPaths(predecessors, start, from)));
+                .count();
+        System.out.println("Num cells on shortest paths: " + numCellsOnShortestPaths);
     }
 
     private Stream<Position> getCells(final Position from, final Position to) {
@@ -104,6 +65,17 @@ class Puzzle16 {
         return cells.stream();
     }
 
+    private long calculateDistance(final PositionDirection from, final PositionDirection to) {
+        final Segment segment = new Segment(from.position, to.position);
+        return segment.getLength() + (segment.getDirection() == from.direction ? 0 : 1000);
+    }
+
+    private Map<PositionDirection, Set<PositionDirection>> buildGraph() {
+        final Map<PositionDirection, Set<PositionDirection>> edges = new HashMap<>();
+        addToEdges(edges, start, startDirection);
+        return edges;
+    }
+
     private void addToEdges(final Map<PositionDirection, Set<PositionDirection>> edges, final Position pos, final Direction direction) {
         final PositionDirection current = new PositionDirection(pos, direction);
         final Set<PositionDirection> nextCorners = getNextCorners(pos, direction).collect(toSet());
@@ -116,11 +88,6 @@ class Puzzle16 {
                 addToEdges(edges, next.position, next.direction);
             }
         }
-    }
-
-    private long calculateDistance(final PositionDirection from, Position to) {
-        final Segment segment = new Segment(from.position, to);
-        return segment.getLength() + (segment.getDirection() == from.direction ? 0 : 1000);
     }
 
     private Stream<PositionDirection> getNextCorners(final Position current, final Direction direction) {
@@ -147,22 +114,6 @@ class Puzzle16 {
     private int getNumWalls(final Position position) {
         return (int) Stream.of(Direction.values())
                 .filter(dir -> map.get(position.move(dir)) == WALL).count();
-    }
-
-    @Data
-    @RequiredArgsConstructor
-    private static class Vertex implements Comparable<Vertex> {
-        private final PositionDirection positionDirection;
-        private long distance = Long.MAX_VALUE;
-
-        @Override
-        public int compareTo(final Vertex other) {
-            final Comparator<Vertex> vertexComparator = Comparator.comparingLong(Vertex::getDistance)
-                    .thenComparing(v -> v.getPositionDirection().position)
-                    .thenComparing(v -> v.getPositionDirection().direction);
-            return vertexComparator
-                    .compare(this, other);
-        }
     }
 
     record PositionDirection(Position position, Direction direction) {

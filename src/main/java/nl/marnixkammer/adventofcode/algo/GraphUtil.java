@@ -6,6 +6,7 @@ import lombok.extern.log4j.Log4j2;
 import java.util.*;
 
 import static java.util.Collections.emptySet;
+import static java.util.Collections.unmodifiableList;
 import static java.util.Comparator.comparing;
 
 @Log4j2
@@ -202,18 +203,37 @@ public class GraphUtil {
         return cliques;
     }
 
-    static <V> List<V> buildPath(final V start, final V destination, final Map<V, V> predecessors) {
+    static <V> List<V> buildPath(final V start, final V destination, final Map<V, Set<V>> predecessors) {
         final SequencedSet<V> path = new LinkedHashSet<>();
         path.add(destination);
         V current = destination;
         while (!current.equals(start)) {
-            final V predecessor = predecessors.get(current);
-            if (predecessor == null) {
+            final Set<V> preds = predecessors.get(current);
+            if (preds == null || preds.isEmpty()) {
                 throw new IllegalStateException("Node has no predecessor: " + current);
             }
-            current = predecessor;
+            current = preds.iterator().next();
             path.addFirst(current);
         }
         return List.copyOf(path);
+    }
+
+    static <V> List<List<V>> buildAllPaths(final V start, final V destination, final Map<V, Set<V>> predecessors) {
+        if (destination.equals(start)) {
+            return List.of(List.of(start));
+        }
+        final Set<V> preds = predecessors.get(destination);
+        if (preds == null || preds.isEmpty()) {
+            return List.of();
+        }
+        final List<List<V>> result = new ArrayList<>();
+        for (final V pred : preds) {
+            for (final List<V> path : buildAllPaths(start, pred, predecessors)) {
+                final List<V> extended = new ArrayList<>(path);
+                extended.add(destination);
+                result.add(unmodifiableList(extended));
+            }
+        }
+        return unmodifiableList(result);
     }
 }
